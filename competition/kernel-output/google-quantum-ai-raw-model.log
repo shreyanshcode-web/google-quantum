@@ -1,0 +1,108 @@
+[{"stream_name":"stderr","time":8.078813786,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.078853384,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.078860037,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.07886416,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":8.740455572,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.740484625,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.740489711,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.740493785,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":17.283314937,"data":"Torch device: cuda\n"}
+,{"stream_name":"stdout","time":17.283372849,"data":"Competition root: /kaggle/input\n"}
+,{"stream_name":"stdout","time":17.348326598,"data":"Baseline directories: 1\n"}
+,{"stream_name":"stdout","time":17.34835214,"data":"Submission NPZ: 1\n"}
+,{"stream_name":"stdout","time":17.348357523,"data":"Kickmix binaries: 1\n"}
+,{"stream_name":"stdout","time":17.34836146,"data":"Using baseline: /kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/sample_submission/dfthcsos\n"}
+,{"stream_name":"stdout","time":17.548252937,"data":"NPZ keys: ['tree_edges', 'angle_words', 'U', 'W', 'H2_I', 'H1_I', 'Hsym_lower']\n"}
+,{"stream_name":"stdout","time":17.548281435,"data":"U/W/H2 shapes: (65, 60, 76) (65, 60, 60) (65, 60)\n"}
+,{"stream_name":"stdout","time":17.548286765,"data":"Tree: (75, 2)\n"}
+,{"stream_name":"stdout","time":17.548290582,"data":"Baseline angle words: (3976, 75)\n"}
+,{"stream_name":"stdout","time":17.975554881,"data":"10 (3976, 75) mean 346.397 std 325.154\n"}
+,{"stream_name":"stdout","time":17.975591637,"data":"11 (3976, 75) mean 694.464 std 651.154\n"}
+,{"stream_name":"stdout","time":17.97559667,"data":"12 (3976, 75) mean 1392.442 std 1304.079\n"}
+,{"stream_name":"stdout","time":17.975600459,"data":"16 (3976, 75) mean 22279.076 std 20865.26\n"}
+,{"stream_name":"stdout","time":18.018455639,"data":"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/kickmix\n"}
+,{"stream_name":"stdout","time":18.018480813,"data":"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/kickmix/kickmix.so\n"}
+,{"stream_name":"stdout","time":18.018486063,"data":"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/verify.py\n"}
+,{"stream_name":"stdout","time":18.018490354,"data":"Kickmix module: /kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/kickmix\n"}
+,{"stream_name":"stdout","time":18.018494719,"data":"Reference generator: /kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/example_submission/angle_k_reference_circuit.py\n"}
+,{"stream_name":"stdout","time":18.49960184,"data":"\n"}
+,{"stream_name":"stdout","time":18.499629975,"data":"Traceback (most recent call last):\n"}
+,{"stream_name":"stdout","time":18.499634777,"data":"  File \"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/example_submission/angle_k_reference_circuit.py\", line 230, in \u003cmodule\u003e\n"}
+,{"stream_name":"stdout","time":18.499639944,"data":"    main()\n"}
+,{"stream_name":"stdout","time":18.499665895,"data":"    ~~~~^^\n"}
+,{"stream_name":"stdout","time":18.499669998999998,"data":"  File \"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/example_submission/angle_k_reference_circuit.py\", line 223, in main\n"}
+,{"stream_name":"stdout","time":18.49967454,"data":"    circuits = build_angle_k_family(load_angle_words(args.angle_words), args.brot, args.batch_size)\n"}
+,{"stream_name":"stdout","time":18.499678706,"data":"  File \"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/example_submission/angle_k_reference_circuit.py\", line 148, in build_angle_k_family\n"}
+,{"stream_name":"stdout","time":18.499683242,"data":"    return tuple(build_angle_k_circuit(delta, brot) for delta in batch_deltas(angle_words, batch_size))\n"}
+,{"stream_name":"stdout","time":18.499687334,"data":"  File \"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/example_submission/angle_k_reference_circuit.py\", line 148, in \u003cgenexpr\u003e\n"}
+,{"stream_name":"stdout","time":18.499691957,"data":"    return tuple(build_angle_k_circuit(delta, brot) for delta in batch_deltas(angle_words, batch_size))\n"}
+,{"stream_name":"stdout","time":18.499696081,"data":"                 ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^\n"}
+,{"stream_name":"stdout","time":18.499700052,"data":"  File \"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/example_submission/angle_k_reference_circuit.py\", line 103, in build_angle_k_circuit\n"}
+,{"stream_name":"stdout","time":18.499705523,"data":"    builder = km.CircuitBuilder()\n"}
+,{"stream_name":"stdout","time":18.499709428,"data":"              ^^^^^^^^^^^^^^^^^\n"}
+,{"stream_name":"stdout","time":18.499713325,"data":"AttributeError: module 'kickmix' has no attribute 'CircuitBuilder'\n"}
+,{"stream_name":"stdout","time":18.499717338,"data":"\n"}
+,{"stream_name":"stdout","time":18.72948773,"data":"\n"}
+,{"stream_name":"stdout","time":18.729542207,"data":"Traceback (most recent call last):\n"}
+,{"stream_name":"stdout","time":18.729548635,"data":"  File \"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/example_submission/angle_k_reference_circuit.py\", line 230, in \u003cmodule\u003e\n"}
+,{"stream_name":"stdout","time":18.72955551,"data":"    main()\n"}
+,{"stream_name":"stdout","time":18.729560105,"data":"    ~~~~^^\n"}
+,{"stream_name":"stdout","time":18.729564559,"data":"  File \"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/example_submission/angle_k_reference_circuit.py\", line 223, in main\n"}
+,{"stream_name":"stdout","time":18.729570306,"data":"    circuits = build_angle_k_family(load_angle_words(args.angle_words), args.brot, args.batch_size)\n"}
+,{"stream_name":"stdout","time":18.729575084,"data":"  File \"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/example_submission/angle_k_reference_circuit.py\", line 148, in build_angle_k_family\n"}
+,{"stream_name":"stdout","time":18.729580179,"data":"    return tuple(build_angle_k_circuit(delta, brot) for delta in batch_deltas(angle_words, batch_size))\n"}
+,{"stream_name":"stdout","time":18.7295849,"data":"  File \"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/example_submission/angle_k_reference_circuit.py\", line 148, in \u003cgenexpr\u003e\n"}
+,{"stream_name":"stdout","time":18.729590398,"data":"    return tuple(build_angle_k_circuit(delta, brot) for delta in batch_deltas(angle_words, batch_size))\n"}
+,{"stream_name":"stdout","time":18.729595368,"data":"                 ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^\n"}
+,{"stream_name":"stdout","time":18.729626468,"data":"  File \"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/example_submission/angle_k_reference_circuit.py\", line 103, in build_angle_k_circuit\n"}
+,{"stream_name":"stdout","time":18.729632504,"data":"    builder = km.CircuitBuilder()\n"}
+,{"stream_name":"stdout","time":18.729637265,"data":"              ^^^^^^^^^^^^^^^^^\n"}
+,{"stream_name":"stdout","time":18.729642035,"data":"AttributeError: module 'kickmix' has no attribute 'CircuitBuilder'\n"}
+,{"stream_name":"stdout","time":18.729656202,"data":"\n"}
+,{"stream_name":"stdout","time":18.960432485,"data":"\n"}
+,{"stream_name":"stdout","time":18.960967705,"data":"Traceback (most recent call last):\n"}
+,{"stream_name":"stdout","time":18.960986785,"data":"  File \"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/example_submission/angle_k_reference_circuit.py\", line 230, in \u003cmodule\u003e\n"}
+,{"stream_name":"stdout","time":18.960992455,"data":"    main()\n"}
+,{"stream_name":"stdout","time":18.960996252,"data":"    ~~~~^^\n"}
+,{"stream_name":"stdout","time":18.961000308,"data":"  File \"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/example_submission/angle_k_reference_circuit.py\", line 223, in main\n"}
+,{"stream_name":"stdout","time":18.961005196,"data":"    circuits = build_angle_k_family(load_angle_words(args.angle_words), args.brot, args.batch_size)\n"}
+,{"stream_name":"stdout","time":18.96100954,"data":"  File \"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/example_submission/angle_k_reference_circuit.py\", line 148, in build_angle_k_family\n"}
+,{"stream_name":"stdout","time":18.961014179,"data":"    return tuple(build_angle_k_circuit(delta, brot) for delta in batch_deltas(angle_words, batch_size))\n"}
+,{"stream_name":"stdout","time":18.961018509,"data":"  File \"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/example_submission/angle_k_reference_circuit.py\", line 148, in \u003cgenexpr\u003e\n"}
+,{"stream_name":"stdout","time":18.961023257,"data":"    return tuple(build_angle_k_circuit(delta, brot) for delta in batch_deltas(angle_words, batch_size))\n"}
+,{"stream_name":"stdout","time":18.961048056,"data":"                 ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^\n"}
+,{"stream_name":"stdout","time":18.961052206,"data":"  File \"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/example_submission/angle_k_reference_circuit.py\", line 103, in build_angle_k_circuit\n"}
+,{"stream_name":"stdout","time":18.961057098,"data":"    builder = km.CircuitBuilder()\n"}
+,{"stream_name":"stdout","time":18.961061156,"data":"              ^^^^^^^^^^^^^^^^^\n"}
+,{"stream_name":"stdout","time":18.961065311,"data":"AttributeError: module 'kickmix' has no attribute 'CircuitBuilder'\n"}
+,{"stream_name":"stdout","time":18.961069431,"data":"\n"}
+,{"stream_name":"stdout","time":18.98343414,"data":"\n"}
+,{"stream_name":"stdout","time":18.983452511,"data":"Traceback (most recent call last):\n"}
+,{"stream_name":"stdout","time":18.983457506,"data":"  File \"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/example_submission/angle_k_reference_circuit.py\", line 230, in \u003cmodule\u003e\n"}
+,{"stream_name":"stdout","time":18.983463209,"data":"    main()\n"}
+,{"stream_name":"stdout","time":18.983467622,"data":"    ~~~~^^\n"}
+,{"stream_name":"stdout","time":18.983471971,"data":"  File \"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/example_submission/angle_k_reference_circuit.py\", line 223, in main\n"}
+,{"stream_name":"stdout","time":18.983490324999998,"data":"    circuits = build_angle_k_family(load_angle_words(args.angle_words), args.brot, args.batch_size)\n"}
+,{"stream_name":"stdout","time":18.983494556,"data":"  File \"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/example_submission/angle_k_reference_circuit.py\", line 148, in build_angle_k_family\n"}
+,{"stream_name":"stdout","time":18.983498837,"data":"    return tuple(build_angle_k_circuit(delta, brot) for delta in batch_deltas(angle_words, batch_size))\n"}
+,{"stream_name":"stdout","time":18.983503533,"data":"  File \"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/example_submission/angle_k_reference_circuit.py\", line 148, in \u003cgenexpr\u003e\n"}
+,{"stream_name":"stdout","time":18.98350773,"data":"    return tuple(build_angle_k_circuit(delta, brot) for delta in batch_deltas(angle_words, batch_size))\n"}
+,{"stream_name":"stdout","time":18.98351161,"data":"                 ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^\n"}
+,{"stream_name":"stdout","time":18.98351517,"data":"  File \"/kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/example_submission/angle_k_reference_circuit.py\", line 103, in build_angle_k_circuit\n"}
+,{"stream_name":"stdout","time":18.983519319,"data":"    builder = km.CircuitBuilder()\n"}
+,{"stream_name":"stdout","time":18.983522746,"data":"              ^^^^^^^^^^^^^^^^^\n"}
+,{"stream_name":"stdout","time":18.983526214,"data":"AttributeError: module 'kickmix' has no attribute 'CircuitBuilder'\n"}
+,{"stream_name":"stdout","time":18.983529899,"data":"\n"}
+,{"stream_name":"stdout","time":18.983533191,"data":"Candidate runs: []\n"}
+,{"stream_name":"stdout","time":19.959701391,"data":"Official verifier imported: /kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/verifiers/dfthcsos/verify.py\n"}
+,{"stream_name":"stdout","time":19.959731627,"data":"[]\n"}
+,{"stream_name":"stdout","time":20.88987576,"data":"Created submission: /kaggle/working/quantum_compilation_submission.zip 3964643 bytes\n"}
+,{"stream_name":"stderr","time":26.667877387,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":26.667905497,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":26.844299552,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":26.844323613,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":27.723952164,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":27.811511331,"data":"[NbConvertApp] Writing 31082 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":30.599081049,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":31.209277078,"data":"[NbConvertApp] Writing 332699 bytes to __results__.html\n"}
+]

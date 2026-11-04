@@ -1,0 +1,20 @@
+{
+  "id": "shreyanshsingh7777/google-quantum-ai-raw-model",
+  "title": "Google Quantum AI Raw Model",
+  "code_file": "google_quantum_ai_baseline.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": false,
+  "competition_sources": [
+    "google-verifiable-quantum-circuit-compilation"
+  ],
+  "dataset_sources": [],
+  "model_sources": [],
+  "keywords": [
+    "quantum computing",
+    "circuit compilation",
+    "dfthc-sos"
+  ]
+}
