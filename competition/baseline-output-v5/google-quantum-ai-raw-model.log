@@ -1,0 +1,80 @@
+[{"stream_name":"stderr","time":7.902848418,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":7.902892654,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":7.902897029,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":7.90289963,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":8.541456343,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.541486943,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.541496746,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.541499488,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":9.834905837,"data":"baseline: /kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/sample_submission/dfthcsos\n"}
+,{"stream_name":"stdout","time":9.834957539,"data":"angle files: 10\n"}
+,{"stream_name":"stdout","time":9.834962321999999,"data":"submission keys: ['tree_edges', 'angle_words', 'U', 'W', 'H2_I', 'H1_I', 'Hsym_lower']\n"}
+,{"stream_name":"stdout","time":9.834966002,"data":"U shape: (65, 60, 76) W shape: (65, 60, 60)\n"}
+,{"stream_name":"stdout","time":9.834969904,"data":"angle_words shape: (3976, 75)\n"}
+,{"stream_name":"stdout","time":9.834973181,"data":"tree_edges shape: (75, 2)\n"}
+,{"stream_name":"stdout","time":10.173105825,"data":"kickmix module: /kaggle/input/competitions/google-verifiable-quantum-circuit-compilation/kickmix/kickmix.so\n"}
+,{"stream_name":"stdout","time":75.598605981,"data":"{\n"}
+,{"stream_name":"stdout","time":75.598641453,"data":"  \"status\": \"PASS\",\n"}
+,{"stream_name":"stdout","time":75.5986477,"data":"  \"score\": 3355599588.3155375,\n"}
+,{"stream_name":"stdout","time":75.598652378,"data":"  \"lambda_eff\": 49.301369250574396,\n"}
+,{"stream_name":"stdout","time":75.598657391,"data":"  \"toffoli_count\": 93237.0,\n"}
+,{"stream_name":"stdout","time":75.598661739,"data":"  \"num_qubits\": 730,\n"}
+,{"stream_name":"stdout","time":75.598666336,"data":"  \"brot\": 12,\n"}
+,{"stream_name":"stdout","time":75.59867113,"data":"  \"batch_size\": 8,\n"}
+,{"stream_name":"stdout","time":75.598675378,"data":"  \"num_circuits\": 10,\n"}
+,{"stream_name":"stdout","time":75.598679663,"data":"  \"reaction_depth\": 110,\n"}
+,{"stream_name":"stdout","time":75.598684318,"data":"  \"num_ops\": 2060743,\n"}
+,{"stream_name":"stdout","time":75.598689186,"data":"  \"verified_shots\": 254464,\n"}
+,{"stream_name":"stdout","time":75.598694153,"data":"  \"submission_sha256\": \"276d464ff14da828b6b33e8487d99975494cbdf0c3cb2bd37dd3c3ddc4002695\",\n"}
+,{"stream_name":"stdout","time":75.598700256,"data":"  \"resources\": {\n"}
+,{"stream_name":"stdout","time":75.598705815,"data":"    \"brot\": 12,\n"}
+,{"stream_name":"stdout","time":75.598710628,"data":"    \"keep_bits\": 10,\n"}
+,{"stream_name":"stdout","time":75.598715556,"data":"    \"angles_toffoli_per_pass\": 39740.0,\n"}
+,{"stream_name":"stdout","time":75.598720438,"data":"    \"angles_toffoli\": 79480.0,\n"}
+,{"stream_name":"stdout","time":75.598724989,"data":"    \"angles_qubits\": 119,\n"}
+,{"stream_name":"stdout","time":75.59874626,"data":"    \"angles_selection_qubits\": 12,\n"}
+,{"stream_name":"stdout","time":75.598751065,"data":"    \"angles_persistent_qubits\": 96,\n"}
+,{"stream_name":"stdout","time":75.59877099,"data":"    \"angles_temporary_qubits\": 11,\n"}
+,{"stream_name":"stdout","time":75.59877456,"data":"    \"outer_state_prep_toffoli\": 846,\n"}
+,{"stream_name":"stdout","time":75.598777773,"data":"    \"inner_state_prep_toffoli\": 9461,\n"}
+,{"stream_name":"stdout","time":75.598781071,"data":"    \"givens_rotations_toffoli\": 3450,\n"}
+,{"stream_name":"stdout","time":75.598784826,"data":"    \"outer_state_prep_persistent_qubits\": 46,\n"}
+,{"stream_name":"stdout","time":75.598788106,"data":"    \"outer_state_prep_temporary_qubits\": 370,\n"}
+,{"stream_name":"stdout","time":75.598791452,"data":"    \"outer_state_prep_qubits\": 416,\n"}
+,{"stream_name":"stdout","time":75.5987952,"data":"    \"inner_state_prep_persistent_qubits\": 44,\n"}
+,{"stream_name":"stdout","time":75.598798943,"data":"    \"inner_state_prep_temporary_qubits\": 544,\n"}
+,{"stream_name":"stdout","time":75.598802831,"data":"    \"inner_state_prep_qubits\": 588,\n"}
+,{"stream_name":"stdout","time":75.598806251,"data":"    \"heuristic_persistent_qubits\": 90,\n"}
+,{"stream_name":"stdout","time":75.598809605,"data":"    \"heuristic_temporary_qubits\": 544,\n"}
+,{"stream_name":"stdout","time":75.598813011,"data":"    \"heuristic_toffoli\": 13757,\n"}
+,{"stream_name":"stdout","time":75.598816335,"data":"    \"heuristic_qubits\": 634,\n"}
+,{"stream_name":"stdout","time":75.598819665,"data":"    \"persistent_qubits\": 186,\n"}
+,{"stream_name":"stdout","time":75.598822935,"data":"    \"temporary_qubits\": 544,\n"}
+,{"stream_name":"stdout","time":75.598826185,"data":"    \"toffoli\": 93237.0,\n"}
+,{"stream_name":"stdout","time":75.598829413,"data":"    \"qubits\": 730,\n"}
+,{"stream_name":"stdout","time":75.598832726,"data":"    \"angles_within_cap\": true\n"}
+,{"stream_name":"stdout","time":75.59883606,"data":"  },\n"}
+,{"stream_name":"stdout","time":75.598839912,"data":"  \"metrics\": {\n"}
+,{"stream_name":"stdout","time":75.59884309,"data":"    \"error_1\": 0.003185195031799663,\n"}
+,{"stream_name":"stdout","time":75.598846427,"data":"    \"error_2\": 0.01863957063097419,\n"}
+,{"stream_name":"stdout","time":75.598849734,"data":"    \"Lambda\": 308.4559397330945,\n"}
+,{"stream_name":"stdout","time":75.598852946,"data":"    \"E_SOS\": -22144.23882724429,\n"}
+,{"stream_name":"stdout","time":75.598856354,"data":"    \"E_gap\": 3.965477244291833,\n"}
+,{"stream_name":"stdout","time":75.598859468,"data":"    \"lambda_eff\": 49.301369250574396,\n"}
+,{"stream_name":"stdout","time":75.598862631,"data":"    \"gap_in_domain\": true\n"}
+,{"stream_name":"stdout","time":75.598867494,"data":"  }\n"}
+,{"stream_name":"stdout","time":75.598875409,"data":"}\n"}
+,{"stream_name":"stdout","time":75.598877581,"data":"Baseline verified successfully: 3355599588.3155375\n"}
+,{"stream_name":"stdout","time":76.343840902,"data":"submission.zip bad member: None\n"}
+,{"stream_name":"stdout","time":76.343890506,"data":"submission.zip members: ['submission.npz', 'angle_k_0.kmb', 'angle_k_1.kmb', 'angle_k_2.kmb', 'angle_k_3.kmb', 'angle_k_4.kmb', 'angle_k_5.kmb', 'angle_k_6.kmb', 'angle_k_7.kmb', 'angle_k_8.kmb', 'angle_k_9.kmb']\n"}
+,{"stream_name":"stdout","time":76.343898428,"data":"submission.zip size: 3964643\n"}
+,{"stream_name":"stdout","time":76.34390211,"data":"submission.zip ready: /kaggle/working/submission.zip\n"}
+,{"stream_name":"stderr","time":78.815607693,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":78.815634748,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":78.982447374,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":78.982471349,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":79.791335908,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":79.863219201,"data":"[NbConvertApp] Writing 10582 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":82.447296769,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":82.959702264,"data":"[NbConvertApp] Writing 289985 bytes to __results__.html\n"}
+]
