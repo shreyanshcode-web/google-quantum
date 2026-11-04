@@ -1,17 +1,17 @@
 from pathlib import Path
 import nbformat as nbf
 
-out = Path(__name__).resolve().parent / "google_quantum_ai_raw_model.ipynb"
+out = Path(__file__).resolve().parent / "google_quantum_ai_raw_model.ipynb"
 nb = nbf.v4.new_notebook()
 
 nb["cells"] = [
     nbf.v4.new_markdown_cell("""# Google Quantum AI - Verifiable Quantum Circuit Compilation
 
-**Goal:** lower
+**Goal:** find a verified, non-reference candidate with a lower
 
 `score = lambda_eff * T_total * Q_total`
 
-This notebook is a formula-grounded, raw NumPy/PyTorch baseline. It does not replace the quantum verifier: every candidate is checked with the official Kickmix simulator and accepted only when the strict gates pass.
+This notebook is a formula-grounded candidate search. It uses the official reference only as a starting point; it never packages that reference as a submission. Every candidate is checked with the official Kickmix simulator and accepted only when the strict gates pass.
 
 ### Official competition resources
 - [Competition page](https://www.kaggle.com/competitions/google-verifiable-quantum-circuit-compilation)
@@ -49,24 +49,24 @@ WORK = Path("/kaggle/working") if Path("/kaggle").exists() else Path.cwd()
 WORK.mkdir(parents=True, exist_ok=True)
 print("Competition root:", COMP_ROOT)"""),
 
-    nbf.v4.new_code_cell("""# Locate official data and find a baseline submission.
+    nbf.v4.new_code_cell("""# Locate official data and find the reference submission.
 sample_dirs = list(COMP_ROOT.rglob("sample_submission/dfthcsos"))
 npz_files = list(COMP_ROOT.rglob("submission.npz"))
 kickmix_files = list(COMP_ROOT.rglob("kickmix.so"))
 
-print("Baseline directories:", len(sample_dirs))
+print("Reference directories:", len(sample_dirs))
 print("Submission NPZ:", len(npz_files))
 print("Kickmix binaries:", len(kickmix_files))
 
-baseline_dir = sample_dirs[0] if sample_dirs else None
-baseline_npz = baseline_dir / "submission.npz" if baseline_dir else (npz_files[0] if npz_files else None)
-print("Using baseline:", baseline_dir or baseline_npz)"""),
+reference_dir = sample_dirs[0] if sample_dirs else None
+reference_npz = reference_dir / "submission.npz" if reference_dir else (npz_files[0] if npz_files else None)
+print("Using reference:", reference_dir or reference_npz)"""),
 
     nbf.v4.new_code_cell("""# Load the factorization and inspect its dimensions.
-if baseline_npz is None:
+if reference_npz is None:
     raise FileNotFoundError("Official sample_submission/submission.npz was not found in competition data")
 
-with np.load(baseline_npz, allow_pickle=False) as data:
+with np.load(reference_npz, allow_pickle=False) as data:
     npz_keys = list(data.files)
     U = data["U"].copy()
     W = data["W"].copy()
@@ -79,7 +79,7 @@ with np.load(baseline_npz, allow_pickle=False) as data:
 print("NPZ keys:", npz_keys)
 print("U/W/H2 shapes:", U.shape, W.shape, H2_I.shape)
 print("Tree:", tree_edges.shape)
-print("Baseline angle words:", None if angle_words is None else angle_words.shape)"""),
+print("Reference angle words:", None if angle_words is None else angle_words.shape)"""),
 
     nbf.v4.new_markdown_cell("""## Raw candidate search
 
@@ -89,7 +89,7 @@ The original 12-bit angles can be requantized to the word width by
 
 where the angle is recovered through the same Givens tree used by the official verifier. Candidate widths are searched on GPU/CPU without treating the score as a black-box neural prediction.
 
-The baseline tree is the log-depth starter tree. A candidate tree can remain a valid spanning tree because the verifier only checks the `(75, 2)` shape and decodes in list order."""),
+The reference tree is the log-depth starter tree. A candidate tree can remain a valid spanning tree because the verifier only checks the `(75, 2)` shape and decodes in list order."""),
 
     nbf.v4.new_code_cell("""def decode_angles_from_words(words, brot, edges):
     \"\"\"Decode angle words along a valid parent-before-child Givens tree.\"\"\"
@@ -117,11 +117,14 @@ def requantize_words(words, source_brot, target_brot):
 
     nbf.v4.new_code_cell("""raw_candidates = []
 if angle_words is None:
-    print("No angle_words entry: only the official circuit submission can be used; see verifier cells.")
+    raise RuntimeError("The reference angle words are unavailable; cannot construct a non-reference candidate.")
 else:
     source_brot = 12
-    for target_brot in (10, 11, 12, 16):
+    # Exclude 12 bits: it reproduces the provided reference words exactly.
+    for target_brot in (10, 11):
         candidate = requantize_words(angle_words, source_brot, target_brot)
+        if np.array_equal(candidate, angle_words):
+            raise RuntimeError(f"brot={target_brot} reproduces the reference and is not a valid candidate")
         if torch is not None and device.type == "cuda":
             x = torch.tensor(candidate, device=device, dtype=torch.float32)
             mean = float(x.mean().cpu())
@@ -138,7 +141,7 @@ else:
 
 The notebook automatically uses the official reference QROM generator when present in the competition mount. It writes the verifier-native `.kmb` file family and the `submission.npz`.
 
-K = ceil(75/J); the baseline uses J=8 and brot=12. Lower precision can reduce Toffolis and qubits, but requantization can increase reconstruction error. Every candidate therefore needs the official verifier result."""),
+K = ceil(75/J); the reference uses J=8 and brot=12. Lower precision can reduce Toffolis and qubits, but requantization can increase reconstruction error. Every candidate therefore needs the official verifier result."""),
 
     nbf.v4.new_code_cell("""# Locate and add the official Kickmix/verification package.
 all_kickmix = list(COMP_ROOT.rglob("kickmix*"))
@@ -146,11 +149,13 @@ verifier_roots = list(COMP_ROOT.rglob("verify.py"))
 for p in all_kickmix + verifier_roots:
     print(p)
 
-kickmix_parent = None
+kickmix_import_root = None
 for p in all_kickmix:
     if p.name == "kickmix.so":
-        kickmix_parent = p.parent
-        sys.path.insert(0, str(kickmix_parent))
+        # `kickmix.so` lives inside the `kickmix` package.  Put its parent
+        # on the import path so Python loads the package, not the bare ABI.
+        kickmix_import_root = p.parent.parent
+        sys.path.insert(0, str(kickmix_import_root))
         break
 
 generator = None
@@ -158,15 +163,24 @@ for p in COMP_ROOT.rglob("angle_k_reference_circuit.py"):
     generator = p
     break
 
-print("Kickmix module:", kickmix_parent)
+if kickmix_import_root is None:
+    raise FileNotFoundError("The official kickmix package was not found")
+
+import importlib
+sys.modules.pop("kickmix", None)
+km = importlib.import_module("kickmix")
+if not hasattr(km, "CircuitBuilder"):
+    raise RuntimeError(f"Incompatible kickmix API at {getattr(km, '__file__', '<unknown>')}")
+
+print("Kickmix import root:", kickmix_import_root)
 print("Reference generator:", generator)"""),
 
-    nbf.v4.new_code_cell("""# Package a raw candidate for official verification.
-def write_candidate_run(words, brot, J, out_dir, base_npz=baseline_npz):
+    nbf.v4.new_code_cell("""# Package a non-reference candidate for official verification.
+def write_candidate_run(words, brot, J, out_dir, reference_npz=reference_npz):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     candidate_npz = out_dir / "submission.npz"
-    with np.load(base_npz, allow_pickle=False) as src:
+    with np.load(reference_npz, allow_pickle=False) as src:
         np.savez(candidate_npz,
                  U=src["U"], W=src["W"], H2_I=src["H2_I"],
                  H1_I=src["H1_I"], Hsym_lower=src["Hsym_lower"],
@@ -176,11 +190,15 @@ def write_candidate_run(words, brot, J, out_dir, base_npz=baseline_npz):
         import subprocess
         cmd = [sys.executable, str(generator), str(candidate_npz), str(out_dir),
                "--brot", str(brot), "--batch-size", str(J), "--format", "kmb"]
-        completed = subprocess.run(cmd, text=True, capture_output=True)
+        generator_env = os.environ.copy()
+        generator_env["PYTHONPATH"] = str(kickmix_import_root) + os.pathsep + generator_env.get("PYTHONPATH", "")
+        completed = subprocess.run(cmd, text=True, capture_output=True, env=generator_env)
         print(completed.stdout)
         if completed.returncode:
             print(completed.stderr)
             return None
+    else:
+        raise FileNotFoundError("The official ANGLE circuit generator was not found")
     return out_dir
 
 candidate_runs = []
@@ -215,7 +233,7 @@ if verify_py:
         for run_dir in candidate_runs:
             try:
                 result = verify(str(run_dir))
-                results.append(result)
+                results.append({**result, "candidate": run_dir.name})
                 print(json.dumps(result, indent=2))
             except Exception as exc:
                 print("Rejected candidate", run_dir.name, ":", exc)
@@ -227,33 +245,23 @@ else:
 
 print(json.dumps(results, indent=2)[:10000])"""),
 
-    nbf.v4.new_code_cell("""# Preserve the official baseline if no circuit candidates can be generated locally.
-submission_zip = WORK / "quantum_compilation_submission.zip"
-source_run = None
+    nbf.v4.new_code_cell("""# Package only an independently verified, non-reference candidate.
+submission_zip = WORK / "submission.zip"
+passing = [r for r in results if isinstance(r, dict) and r.get("status") == "PASS"]
+if not passing:
+    raise RuntimeError("No verified non-reference candidate exists; refusing to package a submission.")
 
-if candidate_runs:
-    # Prefer the best passing result if a result exposes it.
-    passing = [r for r in results if isinstance(r, dict) and r.get("status") == "PASS"]
-    if passing:
-        lower = min(passing, key=lambda r: float(r["score"]))
-        source_name = lower.get("candidate", "")
-        source_run = next((p for p in candidate_runs if p.name == source_name), None)
-    source_run = source_run or candidate_runs[0]
-elif baseline_dir and baseline_dir.exists():
-    source_run = baseline_dir
-
-if source_run is not None:
-    with zipfile.ZipFile(submission_zip, "w", zipfile.ZIP_DEFLATED) as zf:
-        for p in sorted(source_run.iterdir()):
-            zf.write(p, p.name)
-    print("Created submission:", submission_zip, submission_zip.stat().st_size, "bytes")
-else:
-    print("No complete submission directory is mounted; add sample_submission/dfthcsos after starting the competition.")"""),
+best = min(passing, key=lambda r: float(r["score"]))
+source_run = next(p for p in candidate_runs if p.name == best["candidate"])
+with zipfile.ZipFile(submission_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+    for p in sorted(source_run.iterdir()):
+        zf.write(p, p.name)
+print("Created verified non-reference submission:", submission_zip, submission_zip.stat().st_size, "bytes")"""),
 
     nbf.v4.new_markdown_cell("""## Best-practice improvements
 
 1. Use `brot=10` only if `E_gap` and reconstruction residual thresholds remain satisfied.
-2. Search a log-depth Givens tree against the baseline path tree.
+2. Search a log-depth Givens tree against the reference path tree.
 3. Optimize factorization entries `U`, `W`, and `H2_I` jointly; weights affect `Lambda`, `E_gap`, and `lambda_eff`.
 4. Prefer the minimum official `score`, not minimum file size or maximum accuracy alone.
 5. Record every private-salt verifier result; keep submissions reproducible with public salt for local testing.

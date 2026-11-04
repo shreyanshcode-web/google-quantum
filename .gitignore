@@ -1,4 +1,23 @@
-/kernel
-/kernel-output
-/kernel-output-2
+# Python and Jupyter state
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Local Kaggle credentials and downloaded competition data
+.kaggle/
+competition/.kaggle/
+competition/*.fcidump
+competition/*.fixed_shifts.npz
+competition/**/*.npz
+competition/**/*.kmb
+competition/**/*.kmx
+competition/**/*.so
+
+# Generated Kaggle notebooks, logs, and submission archives
+competition/kernel/
+competition/*-output/
+competition/submission_bundle/
+competition/*submission*.zip
+competition/*submission*.npz
+competition/competition_paper.txt
 
