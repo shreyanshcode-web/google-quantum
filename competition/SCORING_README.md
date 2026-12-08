@@ -384,3 +384,6 @@ Two details of the metric are deliberate and must be kept when editing: the
 FCIDUMP two-electron integrals are stored as **float32** before use, and `S`
 is rounded to float32 (`scoreinfra/reference.py`, `scoreinfra/dfthc_math.py`); both match the
 training code the scores were defined with.
+
+
+The [competition notebook](google_quantum_ai_raw_model.ipynb) contains the project-specific candidate search.
