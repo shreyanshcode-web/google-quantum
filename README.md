@@ -13,3 +13,4 @@ Generated circuit binaries, reference data, Kaggle logs, archives, credentials, 
 - [competition/google_quantum_ai_raw_model.ipynb](competition/google_quantum_ai_raw_model.ipynb)
 - [competition/SCORING_README.md](competition/SCORING_README.md)
 - [competition/chemistry_metrics.py](competition/chemistry_metrics.py) - local numerical audit using the official verifier data; this does not simulate circuits.
+- [competition/kmb_width_audit.py](competition/kmb_width_audit.py) - static KMB qubit usage screen; this does not simulate circuits.
