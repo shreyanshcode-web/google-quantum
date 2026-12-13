@@ -47,7 +47,9 @@ def find_source(digest):
 
 apex = find_source(APEX_SHA)
 chemistry = find_source(CHEM_LATEST_SHA)
-receipt = build(apex, chemistry, OUT/'submission.zip', chemistry_digest=CHEM_LATEST_SHA)
+work = tempfile.TemporaryDirectory(prefix='apex-hybrid-')
+candidate = Path(work.name)/'candidate.zip'
+receipt = build(apex, chemistry, candidate, chemistry_digest=CHEM_LATEST_SHA)
 print('Built hybrid', receipt['archive_sha256'], receipt['bytes'], flush=True)
 
 official = next(ROOT.rglob('verify_submission_invsqrt.py')).parents[2]
@@ -55,9 +57,9 @@ verifiers = official/'verifiers'
 env = dict(os.environ,
            PYTHONPATH=os.pathsep.join([str(official/'kickmix'), str(verifiers), os.environ.get('PYTHONPATH', '')]),
            OPENBLAS_NUM_THREADS='2', OMP_NUM_THREADS='2')
-work = tempfile.TemporaryDirectory(prefix='apex-hybrid-')
-stage = Path(work.name)
-with zipfile.ZipFile(OUT/'submission.zip') as archive:
+stage = Path(work.name)/'stage'
+stage.mkdir()
+with zipfile.ZipFile(candidate) as archive:
     archive.extractall(stage)
 
 commands = {
@@ -84,6 +86,7 @@ for name, command in commands.items():
 
 receipt['results'] = results
 receipt['default_salt_estimate'] = math.prod(reference[name] / results[name]['score'] for name in reference) ** (1/3)
+shutil.copyfile(candidate, OUT/'submission.zip')
 (OUT/'verification.json').write_text(json.dumps(receipt, indent=2, default=str), encoding='utf-8')
 print('Default-salt estimate', receipt['default_salt_estimate'], flush=True)
 print('Ready:', OUT/'submission.zip', flush=True)
