@@ -1,16 +1,19 @@
 """Build the pinned December 13 three-task Kaggle submission notebook."""
 
 from pathlib import Path
+import hashlib
 import json
 
 
 def markdown(source):
-    return {"cell_type": "markdown", "metadata": {}, "source": source.splitlines(True)}
+    return {"cell_type": "markdown", "id": hashlib.sha1(source.encode()).hexdigest()[:12],
+            "metadata": {}, "source": source.splitlines(True)}
 
 
 def code(source):
     return {
         "cell_type": "code",
+        "id": hashlib.sha1(source.encode()).hexdigest()[:12],
         "execution_count": None,
         "metadata": {},
         "outputs": [],
@@ -21,11 +24,11 @@ def code(source):
 cells = [
     markdown("""# Verified three-task circuit frontier · 13 December 2026
 
-This notebook tests a new circuit combination for the [Google Quantum AI Verifiable Quantum Circuit Compilation competition](https://www.kaggle.com/competitions/google-verifiable-quantum-circuit-compilation). The metric is the geometric mean of three reference-cost ratios, not prediction accuracy on labeled rows. The public leaderboard's rank-200 score was 33.63287 when this candidate was built; the cutoff and the private-salt DQI outcome can change.
+This notebook reproduces a higher-scoring public circuit combination for the [Google Quantum AI Verifiable Quantum Circuit Compilation competition](https://www.kaggle.com/competitions/google-verifiable-quantum-circuit-compilation). The metric is the geometric mean of three reference-cost ratios, not prediction accuracy on labeled rows. The public leaderboard's rank-200 score was 33.63287 when this candidate was built; the cutoff and the private-salt DQI outcome can change.
 
-**Sources and credit.** [Alex Chilton's public portfolio](https://www.kaggle.com/code/alexchilton/33-63-lb-which-circuits-survive-private-salt) supplies the inverse-square-root circuit and chemistry family. The DQI circuit is Vladislav Lavrentev's `59c9f83e7dca` from the Apache-2.0 [VQCC public circuits dataset](https://www.kaggle.com/datasets/manwithacat/vqcc-apache-public-circuits), derived from the [early-measurement and qubit-reuse notebook](https://www.kaggle.com/code/lightningv08/33-63237-dqi-early-measurement-qubit-reuse). Syed Asad Ali built the original circuit generators; the upstream notebooks name the other contributors. This notebook assembles and independently verifies public circuits; it does not claim to train a new model or originate their circuit designs.
+**Sources and credit.** [Alex Chilton's public portfolio](https://www.kaggle.com/code/alexchilton/33-63-lb-which-circuits-survive-private-salt) supplies all three circuits. Its DQI `46b9e67f` and inverse-square-root `316ef8cf` are from [Kaliden Aiarys's adaptive notebook](https://www.kaggle.com/code/kalidenaiarys/vqcc-33-63287-lb-apex-adaptive-invsqrt-dqi), building on Vladislav Lavrentev's early-measurement decoder and Syed Asad Ali's original generators. The chemistry refit is from goodpjw2008 with maoxin123's loaders. The upstream notebooks name the other contributors. This notebook independently verifies the selected public circuits; it does not claim to train a new model or originate their designs.
 
-The two source files are selected by full SHA-256. Every task must pass its unmodified official verifier before `submission.zip` is written. The DQI verifier uses the default salt here; Kaggle's scoring salt may give a different number of failures. Set `QCC_DQI_SALTS` to comma-separated salt labels for optional additional full-size checks.
+The source archive and DQI member are selected by full SHA-256. Every task must pass its unmodified official verifier before `submission.zip` is written. Kaliden Aiarys's circuit set scored 33.63287 publicly with a slightly higher chemistry cost; this exact portfolio substitutes goodpjw2008's lower-cost chemistry table. The DQI verifier uses the default salt here; Kaggle's scoring salt may give a different number of failures. Set `QCC_DQI_SALTS` to comma-separated salt labels for optional additional full-size checks.
 """),
     code("""import hashlib, json, math, os, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
@@ -34,7 +37,7 @@ ROOT = Path('/kaggle/input')
 OUT = Path('/kaggle/working')
 OUT.mkdir(parents=True, exist_ok=True)
 PORTFOLIO_SHA256 = 'a8af277fc6b2d41f679730f8154a95e2a0ba7c74379858081b93fcc5762298c2'
-DQI_SHA256 = '59c9f83e7dca1bf7dcb655eebb3183fe9615662ba19feaddc4ffa6189eb60fcc'
+DQI_SHA256 = '46b9e67f142f48ab017828748d49ee99da311db3592d8801a910b2755ec05ae8'
 REFERENCE = {'invsqrt': 2076774.233715282,
              'dqi': 24439463583672.93,
              'dfthcsos': 3355599588.3155375}
@@ -50,9 +53,7 @@ def find_pinned(name, digest):
     return matches[0]
 
 portfolio = find_pinned('submission.zip', PORTFOLIO_SHA256)
-dqi = find_pinned('59c9f83e7dca.kmb', DQI_SHA256)
 print('Portfolio:', portfolio, PORTFOLIO_SHA256, flush=True)
-print('DQI:', dqi, DQI_SHA256, flush=True)
 
 names = ['invsqrt.kmb', 'dqi.kmb', 'dfthcsos/submission.npz'] + [f'dfthcsos/angle_k_{i}.kmb' for i in range(15)]
 work = tempfile.TemporaryDirectory(prefix='qcc-frontier-')
@@ -62,10 +63,11 @@ with zipfile.ZipFile(portfolio) as source:
     assert sorted(source.namelist()) == sorted(names), 'Unexpected portfolio members'
     assert source.testzip() is None, 'Corrupt portfolio member'
     for name in names:
-        if name == 'dqi.kmb':
-            continue
         with source.open(name) as src, (stage/name).open('wb') as dst:
             shutil.copyfileobj(src, dst, 4*1024*1024)
+dqi = stage/'dqi.kmb'
+assert sha256(dqi) == DQI_SHA256, 'Unexpected DQI member'
+print('DQI:', DQI_SHA256, flush=True)
 
 official = next(ROOT.rglob('verify_submission_invsqrt.py')).parents[2]
 verifiers = official/'verifiers'
@@ -111,14 +113,7 @@ print('Default-salt estimated score:', estimate, flush=True)
 print('Current scored entry: 33.62699; rank-200 snapshot: 33.63287', flush=True)
 """),
     code("""partial = OUT/'submission.partial.zip'
-with zipfile.ZipFile(portfolio) as source, zipfile.ZipFile(partial, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as target:
-    for name in names:
-        if name == 'dqi.kmb':
-            with dqi.open('rb') as src, target.open(name, 'w', force_zip64=True) as dst:
-                shutil.copyfileobj(src, dst, 4*1024*1024)
-        else:
-            with source.open(name) as src, target.open(name, 'w', force_zip64=True) as dst:
-                shutil.copyfileobj(src, dst, 4*1024*1024)
+shutil.copyfile(portfolio, partial)
 with zipfile.ZipFile(partial) as check:
     assert sorted(check.namelist()) == sorted(names) and check.testzip() is None
 partial.replace(OUT/'submission.zip')
@@ -132,9 +127,9 @@ report = {
     'results': results,
     'additional_dqi_salts': salt_results,
     'sources': {
-        'invsqrt_and_chemistry': 'https://www.kaggle.com/code/alexchilton/33-63-lb-which-circuits-survive-private-salt',
-        'dqi': 'https://www.kaggle.com/datasets/manwithacat/vqcc-apache-public-circuits',
-        'dqi_author': 'Vladislav Lavrentev',
+        'portfolio': 'https://www.kaggle.com/code/alexchilton/33-63-lb-which-circuits-survive-private-salt',
+        'dqi': 'https://www.kaggle.com/code/kalidenaiarys/vqcc-33-63287-lb-apex-adaptive-invsqrt-dqi',
+        'dqi_author': 'Kaliden Aiarys; upstream Vladislav Lavrentev',
         'original_generators': 'Syed Asad Ali',
     },
 }
