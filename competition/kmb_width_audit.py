@@ -41,7 +41,10 @@ def inspect(stream):
     operation_counts = np.zeros(256, dtype=np.int64)
     adjacent_same_three_qubit_type = 0
     previous_type = None
-    inspect_adjacent_targets = counts[0] <= 1_000_000
+    # The DQI circuit has about 132 million operations, but only about 319k
+    # three-qubit gates. Keeping the opcode column is affordable; a cumulative
+    # int64 ordinal for every operation would not be.
+    inspect_adjacent_targets = counts[0] <= 150_000_000
     operation_type_chunks = []
     three_qubit_targets = []
     packet_types = [0] * num_registers + list(range(1, 12))
@@ -105,7 +108,7 @@ def inspect(stream):
         locations = np.flatnonzero(
             np.isin(types[:-1], [0x30, 0x31, 0x32]) & (types[:-1] == types[1:])
         )
-        ordinal = np.cumsum(is_three, dtype=np.int64)[locations] - 1
+        ordinal = np.searchsorted(np.flatnonzero(is_three), locations)
         matching_adjacent_three_qubit_gates = int(np.count_nonzero(
             (q3[0][ordinal] == q3[0][ordinal + 1]) &
             (q3[1][ordinal] == q3[1][ordinal + 1]) &
