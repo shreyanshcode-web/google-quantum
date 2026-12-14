@@ -17,11 +17,11 @@ def cell(kind, source):
     return result
 
 
-intro = """# Eight-control inverse with a projected DQI decoder
+intro = f"""# Inverse square root and projected DQI hybrid
 
-The combined circuit set uses varianceofx's inverse shift, Atakan Aldemir's DQI decoder with two projected checks, and goodpjw2008's refined chemistry weights. Syed Asad Ali built the original circuit generators. This notebook carries the inherited Apache 2.0 license and notices, then runs the official chemistry, inverse and DQI verifiers. It checks DQI on two salts.
+The circuit set uses {MANIFEST.get('inverse_description', "varianceofx's eight-control shift")}, Atakan Aldemir's DQI decoder with two projected checks, and goodpjw2008's refined chemistry weights. Syed Asad Ali built the original circuit generators. This notebook carries the inherited Apache 2.0 license and notices, then runs the official chemistry, inverse and DQI verifiers. It checks DQI on two salts.
 
-The source verifier receipts imply scores of about 33.63515 and 33.63528 on those two sampled DQI runs. The private competition evaluator uses its own salt. The decoder authors document known value counterexamples, and DQI failures can lower the competition score.
+The source verifier receipts imply scores of about {MANIFEST.get('source_score_range', '33.63515 and 33.63528')} on those two sampled DQI runs. The competition evaluator uses its own salt. The decoder authors document known value counterexamples, and DQI failures can lower the competition score.
 
 Attach the competition data and the three Kaggle notebook outputs named in the manifest. The manifest selects exact source archives and all required member hashes.
 """
@@ -38,6 +38,10 @@ output.mkdir(parents=True, exist_ok=True)
 manifest = json.loads(MANIFEST_JSON)
 
 archives = {sha256(p): p for p in sorted(inputs.rglob('submission.zip')) if p.is_file()}
+missing = {name: entry['archive_sha256'] for name, entry in manifest['sources'].items()
+           if entry['archive_sha256'] not in archives}
+if missing:
+    raise FileNotFoundError(f'Pinned source archives unavailable: {missing}. Mounted digests: {sorted(archives)}')
 sources = {name: archives[entry['archive_sha256']] for name, entry in manifest['sources'].items()}
 official = next(inputs.rglob('verify_submission_invsqrt.py')).parents[2]
 verifiers = official/'verifiers'

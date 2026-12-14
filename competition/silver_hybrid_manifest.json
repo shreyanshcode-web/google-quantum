@@ -1,9 +1,8 @@
 {
   "sources": {
     "base": {
-      "kernel": "shreyanshsingh7777/qcc-eight-control-verified-dec14",
-      "archive_sha256": "a6cdddd94644c92cecc517c3763ee674fda2681b620599f6da7f373ad8cb29d9",
-      "attribution": "https://www.kaggle.com/code/areebbb/qai-beyond-the-quantum-frontier-33-63508"
+      "kernel": "areebbb/qai-beyond-the-quantum-frontier-33-63550",
+      "archive_sha256": "8724b379e0daf8d9a7ec791ac15a9c8e4db773871dca32d2755150e7e475d562"
     },
     "decoder": {
       "kernel": "atakanaldemir/qcc-cost-surface-and-phase-checks",
@@ -33,12 +32,14 @@
     "dfthcsos/angle_k_9.kmb": "9d40a82c915fffaefa8ea27ec80958451f560897d5f9a389d5da268add4ce176",
     "dfthcsos/submission.npz": "0713afc3b41d085087a1ca3ac3c136aed55b07b2f983e67099dad49b6e95b8b1",
     "dqi.kmb": "45782483c18a4e68e81c45e57007edbf081bd146489e164837decc7d55cb694e",
-    "invsqrt.kmb": "4b5b3f864542b95d6b5ace20af0112ebf8bdc2374db48961df1fd1c3b6d19c9e"
+    "invsqrt.kmb": "e7528f5df418e43af5d96ec6ec9d5ce75d55db99e742542df5db71f0e0e28e40"
   },
   "overrides": {
     "dqi.kmb": "decoder",
     "dfthcsos/submission.npz": "chemistry"
   },
   "license_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-  "base_notice_sha256": "2b370f9b7d32266c3e549a79c967a545bced908687ff66b5f2117ee1243fcca1"
+  "base_notice_sha256": "2d785a37b17dcbc5904111fa32cd0586e8ee5b0fcc405008364b463e027d616d",
+  "inverse_description": "the seven-control V2 inverse shift by Kaliden Aiarys",
+  "source_score_range": "33.63557 and 33.63569"
 }
