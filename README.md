@@ -2,7 +2,7 @@
 
 This repository contains notebooks and diagnostics for Kaggle's *Google Verifiable Quantum Circuit Compilation* competition.
 
-The active three-task entry is [competition/three_task_submission.ipynb](competition/three_task_submission.ipynb). It takes a pinned, attributed public portfolio archive as input, checks all three task files with the official verifiers, searches a restricted chemistry weight transformation, and writes `submission.zip` plus `submission_report.json` on Kaggle. The best confirmed public score as of December 10 is **33.62524** (submission `59603943`). See [the December 9 audit](competition/AUDIT_2026-12-09.md) for measured limits and [the December 10 research audit](competition/RESEARCH_2026-12-10.md) for recent work and the verifier-aligned analysis pipeline.
+The latest three-task notebook reproduces the public archive with the seven-control inverse and the eight-parity DQI decoder. It checks the archive and all 18 file hashes, runs the official verifiers, and records DQI results on two salts. The accompanying audit links primary research papers, public circuit sources, and the latest judged scores and rank targets. [Submission notebook](competition/scored_frontier_submission.ipynb), [December 15 research and leaderboard audit](competition/RESEARCH_2026-12-15.md)
 
 The earlier chemistry-only notebook is experimental and cannot form a complete three-task submission. Run `competition/create_notebook.py` to regenerate `competition/google_quantum_ai_raw_model.ipynb` if investigating angle precision separately.
 

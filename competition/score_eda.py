@@ -81,6 +81,26 @@ def confidence_screen() -> list[dict]:
     return rows
 
 
+def score_target(current: float, target: float, inverse_cost: float,
+                 dqi_mean_toffolis: float, chemistry_cost: float) -> dict:
+    """Calculate individual resource savings at a fixed geometric-mean score target."""
+    values = (current, target, inverse_cost, dqi_mean_toffolis, chemistry_cost)
+    if any(not math.isfinite(value) or value <= 0 for value in values):
+        raise ValueError("Scores and task costs must be finite and positive")
+    reduction = max(0.0, -math.expm1(3 * math.log(current / target)))
+    zero_errors = dqi_repetition(dqi_upper(0, 102_400))
+    one_error = dqi_repetition(dqi_upper(1, 102_400))
+    return {
+        "current_score": current,
+        "target_score": target,
+        "relative_cost_reduction_if_only_one_task_changes": reduction,
+        "inverse_cost_reduction": inverse_cost * reduction,
+        "dqi_mean_toffoli_reduction_at_fixed_width_and_error_count": dqi_mean_toffolis * reduction,
+        "chemistry_cost_reduction": chemistry_cost * reduction,
+        "target_score_if_dqi_errors_increase_from_zero_to_one": target * (zero_errors / one_error) ** (1 / 3),
+    }
+
+
 def coefficients(a: float, b: float, degree: int, method: str, bits: int) -> np.ndarray:
     nodes = np.cos(np.pi * (np.arange(128) + 0.5) / 128)
     m = (a + b) / 2 + (b - a) / 2 * nodes
@@ -185,11 +205,19 @@ def main() -> None:
     parser.add_argument("--output", type=Path)
     parser.add_argument("--screen-invsqrt", action="store_true")
     parser.add_argument("--max-x", type=int, default=MAX_X)
+    parser.add_argument("--score-target", type=float, nargs=5,
+                        metavar=("CURRENT", "TARGET", "INVERSE_COST", "DQI_MEAN_T", "CHEMISTRY_COST"),
+                        help="calculate the savings needed to reach a target leaderboard score")
     args = parser.parse_args()
     if not 1 <= args.max_x <= MAX_X:
         parser.error(f"--max-x must be between 1 and {MAX_X}")
     report = {"scope": "numerical research screens, not circuit verification",
               "dqi_confidence": confidence_screen(), "reference_costs": REF_COST}
+    if args.score_target:
+        try:
+            report["score_target"] = score_target(*args.score_target)
+        except ValueError as error:
+            parser.error(str(error))
     if args.archive:
         report["chemistry"] = chemistry_screen(args.archive)
     if args.screen_invsqrt:

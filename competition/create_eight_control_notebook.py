@@ -108,20 +108,26 @@ print('Ready:', OUT/'submission.zip', 'estimate', receipt['default_salt_estimate
 work.cleanup()
 """
 
-cells = [
-    cell("markdown", intro),
-    cell("code", "MANIFEST_JSON = " + repr(json.dumps(MANIFEST)) + "\n" + stage),
-    cell("code", verify),
-    cell("markdown", "The official competition has fixed verifier inputs and no labeled training table. The [Apache-2.0 public circuits dataset](https://www.kaggle.com/datasets/manwithacat/vqcc-apache-public-circuits) is useful for finding alternate verified circuits; it cannot improve the score without a lower-cost circuit that passes the official verifiers and the hidden DQI salt."),
-]
+def write_notebook(target, manifest, intro_text, staging_code, verification_code, references):
+    cells = [
+        cell("markdown", intro_text),
+        cell("code", "MANIFEST_JSON = " + repr(json.dumps(manifest)) + "\n" + staging_code),
+        cell("code", verification_code),
+        cell("markdown", references),
+    ]
+    notebook = {
+        "cells": cells,
+        "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+                     "language_info": {"name": "python", "version": "3.13"}},
+        "nbformat": 4,
+        "nbformat_minor": 5,
+    }
+    target.write_text(json.dumps(notebook, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(target)
 
-notebook = {
-    "cells": cells,
-    "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
-                 "language_info": {"name": "python", "version": "3.13"}},
-    "nbformat": 4,
-    "nbformat_minor": 5,
-}
-target = HERE / "eight_control_submission.ipynb"
-target.write_text(json.dumps(notebook, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-print(target)
+
+if __name__ == "__main__":
+    write_notebook(
+        HERE / "eight_control_submission.ipynb", MANIFEST, intro, stage, verify,
+        "The official competition has fixed verifier inputs and no labeled training table. The [Apache-2.0 public circuits dataset](https://www.kaggle.com/datasets/manwithacat/vqcc-apache-public-circuits) is useful for finding alternate verified circuits; it cannot improve the score without a lower-cost circuit that passes the official verifiers and the hidden DQI salt.",
+    )
