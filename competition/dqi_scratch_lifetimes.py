@@ -1,4 +1,4 @@
-"""Measure DQI scratch lifetimes delimited by unconditional KMB resets."""
+"""Measure DQI qubit lifetimes delimited by unconditional KMB resets."""
 
 import argparse
 from collections import Counter
@@ -40,11 +40,11 @@ def read_layout(path):
     return width, reserved, counts[0], packets
 
 
-def scan(path):
+def scan(path, include_syndrome=False, show_intervals=False):
     width, reserved, operation_count, packets = read_layout(path)
-    scratch = sorted(set(range(width)) - reserved)
-    scratch_index = np.full(width, -1, dtype=np.int32)
-    scratch_index[scratch] = np.arange(len(scratch))
+    selected = list(range(width)) if include_syndrome else sorted(set(range(width)) - reserved)
+    selected_index = np.full(width, -1, dtype=np.int32)
+    selected_index[selected] = np.arange(len(selected))
 
     def column(tag, dtype):
         offset, size = packets[tag]
@@ -55,63 +55,71 @@ def scan(path):
     columns = {tag: column(tag, "<u4") for tag in range(2, 8)}
     layout = ((3, (2, 3, 4)), (2, (5, 6)), (1, (7,)))
     offsets = dict.fromkeys((1, 2, 3), 0)
-    starts = [None] * len(scratch)
-    last_use = [None] * len(scratch)
+    starts = [-1 if wire in reserved else None for wire in selected]
+    last_use = [-1 if wire in reserved else None for wire in selected]
     intervals = []
     depth = 0
-    step = 1 << 18
+    block_shift = 18
+    step = 1 << block_shift
 
     for start in range(0, operation_count, step):
         codes = opcodes[start:start + step]
         arity = (codes & 127) >> 4
         # A conditioned PUSH and unconditional POP are KMB branch delimiters.
-        nesting = depth + np.cumsum((codes == 129).astype(np.int32) - (codes == 1))
+        nesting = depth + np.cumsum((codes == 129).astype(np.int32) - (codes == 1), dtype=np.int32)
         if nesting.min() < 0:
             raise ValueError("Unexpected KMB branch delimiter")
         depth = int(nesting[-1])
-        by_wire = []
+        events = []
         for kind, tags in layout:
             sites = np.flatnonzero(((arity == 1) | (arity == 5)) if kind == 1 else arity == kind)
             lo = offsets[kind]
             hi = lo + len(sites)
             offsets[kind] = hi
             for tag in tags:
-                ids = scratch_index[columns[tag][lo:hi]]
+                ids = selected_index[columns[tag][lo:hi]]
                 mask = ids >= 0
-                by_wire.append((ids[mask], sites[mask]))
+                events.append((ids[mask].astype(np.uint64) << block_shift) | sites[mask].astype(np.uint64))
 
-        wires = np.concatenate([part[0] for part in by_wire])
-        sites = np.concatenate([part[1] for part in by_wire])
+        packed = np.unique(np.concatenate(events))
+        wires = packed >> block_shift
+        sites = packed & (step - 1)
+        boundaries = np.searchsorted(wires, np.arange(len(selected) + 1))
         reset = np.flatnonzero(((codes == 18) | (codes == 80)) & (nesting == 0))
-        for wire in np.unique(wires):
-            events = np.unique(sites[wires == wire])
-            cuts = events[np.isin(events, reset)]
+        for wire in np.flatnonzero(np.diff(boundaries)):
+            lo, hi = boundaries[wire:wire + 2]
+            uses = sites[lo:hi]
+            cuts = uses[np.isin(uses, reset)] if reset.size else ()
             begins = starts[wire]
             previous_use = last_use[wire]
             cursor = 0
             for end in cuts:
                 if begins is None:
-                    begins = int(start + events[cursor])
-                cut_index = np.searchsorted(events, end)
+                    begins = int(start + uses[cursor])
+                cut_index = np.searchsorted(uses, end)
                 if cut_index > cursor:
-                    previous_use = int(start + events[cut_index - 1])
-                intervals.append((begins, int(start + end), scratch[wire], previous_use))
+                    previous_use = int(start + uses[cut_index - 1])
+                intervals.append((begins, int(start + end), selected[wire], previous_use))
                 begins = None
                 previous_use = None
                 cursor = cut_index + 1
-            if cursor < len(events):
+            if cursor < len(uses):
                 if begins is None:
-                    begins = int(start + events[cursor])
-                previous_use = int(start + events[-1])
+                    begins = int(start + uses[cursor])
+                previous_use = int(start + uses[-1])
             starts[wire] = begins
             last_use[wire] = previous_use
 
     if depth or any(offsets[kind] != len(columns[tags[0]]) for kind, tags in layout):
         raise ValueError("KMB operands or branch delimiters did not match the header")
 
+    reset_count = len(intervals)
     for index, begins in enumerate(starts):
-        if begins is not None:
-            intervals.append((begins, operation_count - 1, scratch[index], operation_count - 1))
+        wire = selected[index]
+        if begins is not None or wire in reserved:
+            if begins is None:
+                begins = operation_count
+            intervals.append((begins, operation_count, wire, operation_count))
 
     changes = Counter()
     earliest_reset_changes = Counter()
@@ -126,9 +134,9 @@ def scan(path):
     previous_index = 0
     for index, change in sorted(changes.items()):
         if live == peak:
-            gates_at_peak += index - previous_index
+            gates_at_peak += max(0, min(index, operation_count) - max(previous_index, 0))
         live += change
-        if live > peak:
+        if live > peak and index <= operation_count:
             peak, peak_at = live, index
             gates_at_peak = 0
         previous_index = index
@@ -136,19 +144,26 @@ def scan(path):
     optimistic_peak = live = optimistic_peak_at = 0
     for index, change in sorted(earliest_reset_changes.items()):
         live += change
-        if live > optimistic_peak:
+        if live > optimistic_peak and index <= operation_count:
             optimistic_peak, optimistic_peak_at = live, index
 
-    print(f"{operation_count:,} operations, {len(reserved)} fixed syndrome qubits")
-    print(f"{len(intervals):,} scratch intervals, {len(intervals) - sum(x is not None for x in starts):,} unconditional resets")
-    print(f"Peak scratch width {peak} of {len(scratch)} at operation {peak_at:,} ({gates_at_peak:,} operations at peak)")
-    print(f"Minimum total width with this schedule and reset rule {len(reserved) + peak}")
+    fixed_count = 0 if include_syndrome else len(reserved)
+    scope = "qubit" if include_syndrome else "scratch"
+    print(f"{operation_count:,} operations, {len(reserved)} registered input qubits")
+    print(f"{len(intervals):,} {scope} intervals, {reset_count:,} unconditional resets")
+    print(f"Peak {scope} width {peak} of {len(selected)} at operation {peak_at:,} ({gates_at_peak:,} operations at peak)")
+    print(f"Peak live width with this schedule and reset rule {fixed_count + peak}")
     print(f"Optimistic peak if every reset follows the preceding wire use {optimistic_peak} at {optimistic_peak_at:,}")
-    print("Peak intervals (first operation, reset or circuit end, wire, preceding use)")
-    print(sorted(interval for interval in intervals if interval[0] <= peak_at <= interval[1]))
+    if show_intervals:
+        print("Peak intervals (first operation, reset or circuit end, wire, preceding use)")
+        print(sorted(interval for interval in intervals if interval[0] <= peak_at <= interval[1]))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("circuit", type=Path)
-    scan(parser.parse_args().circuit)
+    parser.add_argument("--include-syndrome", action="store_true",
+                        help="Allow reset-delimited gaps on registered syndrome wires")
+    parser.add_argument("--show-intervals", action="store_true", help="List all live intervals at the first peak")
+    args = parser.parse_args()
+    scan(args.circuit, args.include_syndrome, args.show_intervals)
