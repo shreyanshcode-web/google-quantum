@@ -15,7 +15,8 @@ Attach the competition data and the source notebook outputs listed in the embedd
 """
     staging = stage.replace("the pinned Areeb Ali source output", "the pinned scored source archive")
     validation = verify.replace(
-        "receipt['default_salt_estimate'] =", """dqi_alt = subprocess.run(
+        "for name, key in [('LICENSE', 'license_sha256'), ('NOTICE', 'notice_sha256')]:",
+        """dqi_alt = subprocess.run(
     [sys.executable, *commands['dqi'], '--salt', 'notebook-verification'],
     cwd=verifiers, env=env, capture_output=True, text=True, check=True,
 )
@@ -27,7 +28,7 @@ if alternate.get('circuit_sha256') != MANIFEST['members']['dqi.kmb']:
 receipt['alternate_dqi'] = alternate
 print('Alternate DQI', alternate['score'], 'errors',
       alternate['value_errors'] + alternate['phase_errors'], flush=True)
-receipt['default_salt_estimate'] ="""
+for name, key in [('LICENSE', 'license_sha256'), ('NOTICE', 'notice_sha256')]:"""
     ).replace("if len(matches) != 1:\n        raise FileNotFoundError(f'Attach the pinned source {name}; found {len(matches)} matching files')",
               "if not matches:\n        raise FileNotFoundError(f'Attach the pinned source {name}')")
     validation = validation.replace(
