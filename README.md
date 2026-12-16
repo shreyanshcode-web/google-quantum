@@ -2,7 +2,9 @@
 
 This repository contains notebooks and diagnostics for Kaggle's *Google Verifiable Quantum Circuit Compilation* competition.
 
-The latest three-task notebook reproduces the public archive with a quadratic exponent filter for the seven-control inverse and the eight-parity DQI decoder. It checks the archive and all 18 file hashes, runs the official verifiers, and records DQI results on two salts. The accompanying audit links primary research, public circuit sources, and the latest judged scores and rank targets. [Submission notebook](competition/quadratic_frontier_submission.ipynb), [December 15 research and leaderboard audit](competition/RESEARCH_2026-12-15.md)
+The latest [three-task notebook](competition/margin_refit_submission.ipynb) refits FeMoCo weights with explicit margins on both error limits and the energy gap. It checks the 18 source files, matches the unchanged inverse and DQI circuits to published verifier reports, and runs the official chemistry verifier twice. See the [December 16 results](competition/RESEARCH_2026-12-16.md) for source credits, comparisons and reproduction steps.
+
+The [previous notebook](competition/quadratic_frontier_submission.ipynb) runs all three verifiers on the quadratic-flag portfolio and checks the DQI decoder on a second salt. The [December 15 audit](competition/RESEARCH_2026-12-15.md) covers earlier research and circuit experiments.
 
 The earlier chemistry-only notebook is experimental and cannot form a complete three-task submission. Run `competition/create_notebook.py` to regenerate `competition/google_quantum_ai_raw_model.ipynb` if investigating angle precision separately.
 
