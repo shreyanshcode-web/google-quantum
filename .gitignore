@@ -1,7 +1,28 @@
 # Python and Jupyter state
 __pycache__/
 *.py[cod]
+*$py.class
+*.egg-info/
 .ipynb_checkpoints/
+.venv/
+venv/
+env/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Frontend / Node / OS / Scratch
+node_modules/
+dist/
+.next/
+.DS_Store
+Thumbs.db
+*.db
+*.sqlite3
+temp_*
+scratch/
 
 # Local Kaggle credentials and downloaded competition data
 .kaggle/
@@ -22,4 +43,3 @@ competition/*submission*.npz
 competition/competition_paper.txt
 competition/official/
 competition/research/
-

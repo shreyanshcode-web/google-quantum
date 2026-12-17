@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Quantum Circuit Compilation — Spectrum Descent Lab</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">⚛</span>
+        <div>
+          <p class="eyebrow">Google VQCC Research Suite</p>
+          <h1>Projected Spectrum Descent Visualizer</h1>
+        </div>
+      </div>
+
+      <div class="api-bar" role="region" aria-label="Backend connection">
+        <span id="health-status" class="status-pill status-pending" role="status" aria-live="polite">Checking API…</span>
+        <form id="api-config-form" class="api-config-form">
+          <label for="api-url-input" class="visually-hidden">Backend API URL</label>
+          <input
+            id="api-url-input"
+            name="api_url"
+            type="url"
+            inputmode="url"
+            spellcheck="false"
+            autocapitalize="none"
+            autocorrect="off"
+            placeholder="https://google-quantum-api.onrender.com"
+          >
+          <button type="submit" class="btn btn-secondary">Connect</button>
+          <button type="button" id="reset-api-btn" class="btn btn-ghost">Reset</button>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container layout-grid" tabindex="-1">
+    <section class="card controls-card" aria-labelledby="optimizer-heading">
+      <h2 id="optimizer-heading">Hamiltonian &amp; Optimizer Configuration</h2>
+      <p class="subtitle">Simulates projected conjugate-gradient coefficient descent with orbital-assignment locking.</p>
+
+      <form id="spectrum-form" novalidate aria-labelledby="optimizer-heading">
+        <div class="fields-grid">
+          <div class="field">
+            <label for="n_orbitals">Spatial Orbitals (n)</label>
+            <span id="orb-hint" class="hint">Range: 4 – 10 orbitals</span>
+            <input id="n_orbitals" name="n_orbitals" type="number" min="4" max="10" required value="5" aria-describedby="orb-hint">
+          </div>
+          <div class="field">
+            <label for="groups">Factor Groups (g)</label>
+            <span id="grp-hint" class="hint">Range: 2 – 5 groups</span>
+            <input id="groups" name="groups" type="number" min="2" max="5" required value="3" aria-describedby="grp-hint">
+          </div>
+          <div class="field">
+            <label for="basis_rank">Basis Rank (b)</label>
+            <span id="bas-hint" class="hint">Range: 2 – 6 per group</span>
+            <input id="basis_rank" name="basis_rank" type="number" min="2" max="6" required value="4" aria-describedby="bas-hint">
+          </div>
+          <div class="field">
+            <label for="steps">Gradient Steps</label>
+            <span id="stp-hint" class="hint">Range: 5 – 120 iterations</span>
+            <input id="steps" name="steps" type="number" min="5" max="120" required value="45" aria-describedby="stp-hint">
+          </div>
+          <div class="field">
+            <label for="step_size">Initial Step Size</label>
+            <span id="lr-hint" class="hint">e.g. 0.0002</span>
+            <input id="step_size" name="step_size" type="number" step="0.00005" min="0.00001" max="0.01" required value="0.0002" aria-describedby="lr-hint">
+          </div>
+          <div class="field">
+            <label for="seed">Hamiltonian Seed</label>
+            <span id="seed-hint" class="hint">Default test seed: 867</span>
+            <input id="seed" name="seed" type="number" min="1" max="999999" required value="867" aria-describedby="seed-hint">
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button id="run-btn" type="submit" class="btn btn-primary">Run Spectrum Descent</button>
+          <button type="button" id="preset-fast-btn" class="btn btn-secondary">High-Precision 80 Steps</button>
+        </div>
+      </form>
+
+      <div id="summary-live" class="summary-area" role="status" aria-live="polite">
+        <p class="muted">Running initial Hamiltonian optimization…</p>
+      </div>
+
+      <figure class="chart-figure">
+        <canvas id="convergence-canvas" width="700" height="280" aria-label="1-norm Lambda convergence trajectory chart"></canvas>
+        <figcaption>1-norm Hamiltonian cost (Λ) across projected gradient descent iterations.</figcaption>
+      </figure>
+
+      <figure class="chart-figure">
+        <canvas id="eigen-canvas" width="700" height="220" aria-label="Initial versus optimized eigenvalue spectrum"></canvas>
+        <figcaption>Eigenvalue spectrum comparison before and after coefficient optimization.</figcaption>
+      </figure>
+    </section>
+
+    <aside class="side-column" aria-labelledby="bench-heading">
+      <section class="card">
+        <h2 id="bench-heading">Competition Progression</h2>
+        <p id="rank-meta" class="subtitle">Loading published competition benchmarks…</p>
+        <div class="table-wrap">
+          <table>
+            <caption>Verified FeMoCo chemistry costs &amp; leaderboard scores</caption>
+            <thead>
+              <tr>
+                <th scope="col">Experiment</th>
+                <th scope="col">Score</th>
+                <th scope="col">Chem Cost</th>
+                <th scope="col">Min Margin</th>
+              </tr>
+            </thead>
+            <tbody id="experiments-tbody">
+              <tr><td colspan="4" class="muted">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="traj-heading">
+        <h2 id="traj-heading">Optimization Checkpoints</h2>
+        <div class="table-wrap">
+          <table>
+            <caption>Sampled trajectory steps from the active simulation</caption>
+            <thead>
+              <tr>
+                <th scope="col">Step</th>
+                <th scope="col">Λ Cost</th>
+                <th scope="col">Gap</th>
+                <th scope="col">Err₁</th>
+              </tr>
+            </thead>
+            <tbody id="trajectory-tbody">
+              <tr><td colspan="4" class="muted">Awaiting run…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="site-footer container">
+    <p>Google Verifiable Quantum Circuit Compilation — FastAPI NumPy/SciPy analyzer + Vercel dashboard.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
