@@ -30,7 +30,11 @@ with zipfile.ZipFile(gauge) as z:
 if sha(params) != '62dfdf86ce1d9095f8dd841e625f2f5f4cb7510fce93cca8d6439ef004207188':
     raise ValueError('Unexpected Gauge-Prox coefficients')
 
-optimize(params, stage / npz, steps=500)
+"""
+
+
+def verify_fit(ceiling):
+    return """optimize(params, stage / npz, steps=500)
 reports = {}
 with threadpool_limits(limits=2):
     for salt in ['', 'recheck']:
@@ -41,11 +45,11 @@ with threadpool_limits(limits=2):
         margins = [verify.ERROR_1_THRESHOLD - stats['error_1'],
                    verify.ERROR_2_THRESHOLD - stats['error_2'],
                    stats['E_gap'] - verify.E_GAP_FLOOR]
-        if not (report['score'] < 244110342.6710981 and all(x > 1e-10 for x in margins)):
+        if not (report['score'] < COST_CEILING and all(x > 1e-10 for x in margins)):
             raise ValueError(report)
         reports[salt or 'default'] = report
         print('Chemistry passed', salt or 'default', report['score'], 'margins', margins)
-"""
+""".replace('COST_CEILING', str(ceiling))
 
 NOTICE = """extra = ('\\nDecember 17 uses the Gauge-Prox free-coordinate checkpoint by '
          'Sargis Khachatryan. Modified W and H2_I with projected spectrum descent.\\n')
@@ -54,5 +58,5 @@ NOTICE = """extra = ('\\nDecember 17 uses the Gauge-Prox free-coordinate checkpo
 
 if __name__ == "__main__":
     build("spectrum_descent", "qcc-spectrum-descent-dec17", "QCC Spectrum Descent Dec17",
-          SOURCES, INTRO, INPUT, CHECK, NOTICE,
+          SOURCES, INTRO, INPUT, CHECK + verify_fit(244110342.6710981), NOTICE,
           notice_digest="e6d247ee5adbe7f44f72a6f015780967ef96f8dcf8e753e7861ae3f77a026802")

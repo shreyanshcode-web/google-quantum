@@ -23,7 +23,7 @@ Attach all three notebook outputs and the official competition data. The run che
 """
 
 MARGIN_INPUT = "params = pinned('positive-spectrum.npz', '3d772260f024a156a78cb2aa8104729484e396e6ab94fce2d192ed735b53d9cd')\n"
-SETUP_START = """import hashlib, json, os, shutil, sys, tempfile, zipfile
+PREAMBLE = """import hashlib, json, os, shutil, sys, tempfile, zipfile
 from pathlib import Path
 
 root = Path(os.environ.get('QCC_INPUT', '/kaggle/input'))
@@ -42,7 +42,8 @@ def pinned(name, expected):
             return p
     raise FileNotFoundError(f'No matching {name} for SHA-256 {expected}')
 
-parent = pinned('submission.zip', '76a9bc044ad3c42c3f79ccc9e0f40f5560284d27fb561a09e3a89f3ed03abd98')
+"""
+SETUP_START = PREAMBLE + """parent = pinned('submission.zip', '76a9bc044ad3c42c3f79ccc9e0f40f5560284d27fb561a09e3a89f3ed03abd98')
 receipt_file = pinned('receipt.json', '575b021693059bc4a05019c929502ba7e8408aaa6230127c89d33725baad8eba')
 """
 SETUP_END = """license_path = pinned('LICENSE', 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30')
@@ -109,8 +110,10 @@ with zipfile.ZipFile(archive) as z:
             if hashlib.file_digest(stream, 'sha256').hexdigest() != expected:
                 raise ValueError(f'Output differs from verified bytes for {name}')
 record = {'members': members, 'archive_sha256': sha(archive), 'chemistry': reports,
-          'published_verification': {k: source['verify'][k] for k in ['invsqrt', 'dqi']}}
-(out / 'verification.json').write_text(json.dumps(record, indent=2), encoding='utf-8')
+"""
+PUBLISHED = """          'published_verification': {k: source['verify'][k] for k in ['invsqrt', 'dqi']}}
+"""
+RECEIPT = """(out / 'verification.json').write_text(json.dumps(record, indent=2), encoding='utf-8')
 shutil.copyfile(license_path, out / 'LICENSE')
 """
 MARGIN_NOTICE = """extra = ('\\ngoodpjw2008 V25 decoder ordering. varianceofx positive-spectrum fit based on '
@@ -124,10 +127,14 @@ temp.cleanup()
 
 
 def build(name, slug, title, sources, intro, setup_input, check, notice, notice_digest=V24_NOTICE):
-    target = f"{name}_submission.ipynb"
-    model = (HERE / f"{name}.py").read_text(encoding="utf-8").split('if __name__ ==')[0]
     setup = SETUP_START + setup_input + SETUP_END.replace('NOTICE_DIGEST', notice_digest)
-    package = PACKAGE_START + notice + PACKAGE_END
+    write_notebook(name, slug, title, sources, intro, setup, name, check, PUBLISHED, notice)
+
+
+def write_notebook(name, slug, title, sources, intro, setup, model_name, check, evidence, notice):
+    target = f"{name}_submission.ipynb"
+    model = (HERE / f"{model_name}.py").read_text(encoding="utf-8").split('if __name__ ==')[0]
+    package = PACKAGE_START + evidence + RECEIPT + notice + PACKAGE_END
     cells = [cell("markdown", intro), cell("code", setup), cell("code", model),
              cell("code", check), cell("code", package)]
     notebook = {"cells": cells, "metadata": {"kernelspec": {
