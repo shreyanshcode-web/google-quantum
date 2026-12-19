@@ -9,6 +9,7 @@ import numpy as np
 
 from margin_refit import constraint_system
 from spectrum_descent import Spectrum, dm, project
+from cycle_refit import lbfgs_direction, restore, tangent
 
 
 class SpectrumTest(unittest.TestCase):
@@ -60,6 +61,49 @@ class SpectrumTest(unittest.TestCase):
         inverse = project(jac, active)
         np.testing.assert_array_equal(inverse[~active], 0.)
         np.testing.assert_allclose(jac @ inverse, np.eye(4), atol=1e-10)
+
+    def test_directed_cycles_and_jacobian(self):
+        self.model.cycles = [(0, 1), (2, 3), (1, 2, 4), (4, 2, 1)]
+        x = self.model.start
+        values, grads = self.model.evaluate(x)
+        self.assertEqual(values.shape, (8,))
+        self.assertTrue(np.all(values[4:] > 0))
+        self.assertNotAlmostEqual(values[-1], values[-2])
+        direction = self.rng.normal(size=x.shape)
+        eps = 1e-7
+        difference = (self.model.evaluate(x+eps*direction, False)
+                      - self.model.evaluate(x-eps*direction, False))/(2*eps)
+        np.testing.assert_allclose(np.einsum("ijkl,jkl->i", grads, direction),
+                                   difference, atol=1e-7, rtol=1e-6)
+
+    def test_tangent_and_restore(self):
+        self.model.cycles = [(0, 1), (2, 3), (1, 2, 4), (4, 2, 1)]
+        x = self.model.start.copy()
+        x[0, 0, 1] = 0.
+        values, grads = self.model.evaluate(x)
+        jac, scale, _, g = tangent(grads, x)
+        np.testing.assert_allclose(jac @ g, 0., atol=1e-10)
+        self.assertEqual(g[1], 0.)
+        target = values[1:].copy()
+        target[-1] += 1e-7
+        trial, actual = restore(self.model, x, target, jac, scale)
+        np.testing.assert_allclose(actual[1:], target, atol=1e-9, rtol=0)
+        self.assertGreaterEqual(trial.min(), 0.)
+        self.assertEqual(trial[0, 0, 1], 0.)
+
+    def test_two_loop_matches_dense_inverse_updates(self):
+        h = self.rng.normal(size=(6, 6))
+        h = h.T @ h + np.eye(6)
+        history = []
+        for s in self.rng.normal(size=(4, 6)):
+            y = h @ s
+            history.append((s, y, 1. / (s @ y)))
+        inverse = np.eye(6) * ((s @ y) / (y @ y))
+        for s, y, rho in history:
+            a = np.eye(6) - rho * np.outer(s, y)
+            inverse = a @ inverse @ a.T + rho*np.outer(s, s)
+        gradient = self.rng.normal(size=6)
+        np.testing.assert_allclose(lbfgs_direction(gradient, history), -inverse @ gradient)
 
     def test_export_preserves_both_column_orientations(self):
         with TemporaryDirectory() as tmp:

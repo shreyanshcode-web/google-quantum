@@ -131,9 +131,11 @@ def build(name, slug, title, sources, intro, setup_input, check, notice, notice_
     write_notebook(name, slug, title, sources, intro, setup, name, check, PUBLISHED, notice)
 
 
-def write_notebook(name, slug, title, sources, intro, setup, model_name, check, evidence, notice):
+def write_notebook(name, slug, title, sources, intro, setup, model_name, check, evidence, notice,
+                   *, datasets=None, model_source=None):
     target = f"{name}_submission.ipynb"
-    model = (HERE / f"{model_name}.py").read_text(encoding="utf-8").split('if __name__ ==')[0]
+    model = model_source or (HERE / f"{model_name}.py").read_text(
+        encoding="utf-8").split('if __name__ ==')[0]
     package = PACKAGE_START + evidence + RECEIPT + notice + PACKAGE_END
     cells = [cell("markdown", intro), cell("code", setup), cell("code", model),
              cell("code", check), cell("code", package)]
@@ -147,7 +149,7 @@ def write_notebook(name, slug, title, sources, intro, setup, model_name, check, 
         "title": title, "code_file": target,
         "language": "python", "kernel_type": "notebook", "is_private": True,
         "enable_gpu": False, "enable_tpu": False, "enable_internet": False,
-        "dataset_sources": [], "kernel_sources": sources,
+        "dataset_sources": datasets or [], "kernel_sources": sources,
         "competition_sources": ["google-verifiable-quantum-circuit-compilation"],
     }
     for path, payload in [(HERE / target, notebook), (hosted / target, notebook),

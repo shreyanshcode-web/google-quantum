@@ -17,7 +17,8 @@ from dfthcsos.scoreinfra import dfthc_math as dm
 class Spectrum:
     """Optimize nonnegative magnitudes in the starting column orientations."""
 
-    def __init__(self, arrays, inputs):
+    def __init__(self, arrays, inputs, cycles=None):
+        self.cycles = cycles
         v = dm.reconstruct_u_vectors(arrays["angle_words"] / 64, arrays["tree_edges"])
         v /= np.linalg.norm(v, axis=1, keepdims=True)
         w, h2 = arrays["W"], arrays["H2_I"]
@@ -88,11 +89,12 @@ class Spectrum:
             self.pair = np.unravel_index(penalties.argmin(), a.shape)
         if not np.array_equal(assignment, self.assignment):
             raise ValueError("Orbital assignment changed")
-        i, j = self.pair
-        first, second = assignment[[i, j]]
-        sub = overlap[np.ix_([i, j], [first, second])]
-        weights = np.array([[1., -1.], [-1., 1.]])
-        separation = (abs(sub) * weights).sum()
+        cycles = self.cycles or [self.pair]
+        margins = []
+        for cycle in cycles:
+            ids = np.asarray(cycle)
+            cols = assignment[ids]
+            margins.append((abs(overlap[ids, cols]) - abs(overlap[ids, np.roll(cols, -1)])).sum())
         diff = h - (self.orbitals.T * eig[assignment]) @ self.orbitals
         one = np.linalg.norm(diff)
         # Contract over the groups first. Only 405 x 405 pairwise products remain.
@@ -108,7 +110,7 @@ class Spectrum:
         gap = self.offset + .5*np.sum(mass**2) - 2*eig[eig < 0].sum()
         lam = abs(eig).sum() + .25*np.sum(mass**2)
         # At fixed gap the effective norm is strictly increasing in Lambda.
-        result = np.array([lam, gap, one, two, separation])
+        result = np.array([lam, gap, one, two, *margins])
         if not derivatives:
             return result
         def back(matrix, direct=0.):
@@ -127,14 +129,20 @@ class Spectrum:
         cw = self.cross @ w
         grad_two = np.zeros_like(x)
         grad_two[:, :-1] = 2*(gw @ inner.reshape(g*c, g, c).transpose(1, 0, 2)-cw)/two
-        # Only two eigenvectors enter the nearest transposition.
-        selected = np.array([first, second])
-        rhs = self.orbitals[[i, j]].T @ (weights*np.sign(sub))
-        denom = eig[selected][None, :] - eig[:, None]
-        denom[selected, np.arange(2)] = np.inf
-        response = (vec @ ((vec.T @ rhs)/denom)) @ vec[:, selected].T
-        grad_sep = back(.5*(response + response.T))
-        return result, np.stack([grad_lam, grad_gap, grad_one, grad_two, grad_sep])
+        gradients = [grad_lam, grad_gap, grad_one, grad_two]
+        for cycle in cycles:
+            ids = np.asarray(cycle)
+            selected = assignment[ids]
+            # Compare each orbital to the next column along the directed cycle.
+            weights = np.eye(len(ids))
+            weights -= np.roll(weights, 1, axis=1)
+            sub = overlap[np.ix_(ids, selected)]
+            rhs = self.orbitals[ids].T @ (weights*np.sign(sub))
+            denom = eig[selected][None, :] - eig[:, None]
+            denom[selected, np.arange(len(ids))] = np.inf
+            response = (vec @ ((vec.T @ rhs)/denom)) @ vec[:, selected].T
+            gradients.append(back(.5*(response + response.T)))
+        return result, np.stack(gradients)
 
     def export(self, arrays, x, path):
         return np.savez_compressed(path, **{**arrays, "W": -x[:, :-1]*self.sign[:, None],
