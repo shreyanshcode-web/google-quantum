@@ -2,6 +2,8 @@
 
 This repository contains notebooks and diagnostics for Kaggle's *Google Verifiable Quantum Circuit Compilation* competition.
 
+The [December 24 notebook](competition/cached_submission.ipynb) scored **33.95332** on Kaggle as submission #60411756, reaching rank 212 of 5,563 at 22:40 UTC. It builds on the [adaptive orbital refit](competition/adaptive_submission.ipynb) and shares twelve repeated decoder products using six temporary wires. The [experiment report](competition/RESEARCH_2026-12-24.md) includes both judged scores, the matched decoder comparison, credits and reproduction steps.
+
 The [December 19 notebook](competition/cycle_submission.ipynb) combines earlier carry measurement, a two-window DQI decoder and a constrained L-BFGS refit of FeMoCo coefficients from the public circuit dataset. The [verification report](competition/RESEARCH_2026-12-19.md) records submission #60105373, the exact inputs and the checks performed on each task.
 
 The [regional decoder notebook](competition/regional_submission.ipynb) combines the three-product inverse square root, the eleven-region DQI decoder and a projected conjugate-gradient fit for FeMoCo. It checks all 18 source hashes, verifies the inverse on every input, matches the decoder to its published verifier record and verifies chemistry twice. The [December 17 report](competition/RESEARCH_2026-12-17.md) compares this run with the [weights-only experiment](competition/spectrum_descent_submission.ipynb).

@@ -48,12 +48,12 @@ def tangent(grads, x):
     return jac, scale, pinv, projected
 
 
-def cycle_descent(model, steps):
+def cycle_descent(model, steps, *, assignment_floor=2e-5, error_margin=7e-10, energy_margin=1e-9):
     x = model.start.copy()
     values, grads = model.evaluate(x)
     initial = values[0]
-    target = np.array([verify.E_GAP_FLOOR + 1e-9, verify.ERROR_1_THRESHOLD - 7e-10,
-                       verify.ERROR_2_THRESHOLD - 7e-10] + [2e-5]*len(model.cycles))
+    target = np.array([verify.E_GAP_FLOOR + energy_margin, verify.ERROR_1_THRESHOLD - error_margin,
+                       verify.ERROR_2_THRESHOLD - error_margin] + [assignment_floor]*len(model.cycles))
     jac, scale, _, _ = tangent(grads, x)
     x, values = restore(model, x, target, jac, scale)
     print("Restored margins", values, flush=True)

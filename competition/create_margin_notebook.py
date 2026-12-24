@@ -132,11 +132,11 @@ def build(name, slug, title, sources, intro, setup_input, check, notice, notice_
 
 
 def write_notebook(name, slug, title, sources, intro, setup, model_name, check, evidence, notice,
-                   *, datasets=None, model_source=None):
+                   *, datasets=None, model_source=None, package_start=PACKAGE_START):
     target = f"{name}_submission.ipynb"
     model = model_source or (HERE / f"{model_name}.py").read_text(
         encoding="utf-8").split('if __name__ ==')[0]
-    package = PACKAGE_START + evidence + RECEIPT + notice + PACKAGE_END
+    package = package_start + evidence + RECEIPT + notice + PACKAGE_END
     cells = [cell("markdown", intro), cell("code", setup), cell("code", model),
              cell("code", check), cell("code", package)]
     notebook = {"cells": cells, "metadata": {"kernelspec": {
