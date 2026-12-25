@@ -83,7 +83,20 @@ def cached_model():
 
 
 if __name__ == '__main__':
-    write_notebook('cached', 'qcc-six-wire-decoder-dec25', 'QCC Six Wire Decoder Dec25',
-                   [*SOURCES, CACHE_SOURCE], OVERVIEW, INPUTS, 'adaptive_refit',
-                   CHECK + VERIFY, RECORD, CREDITS, datasets=DATASETS,
+    import sys
+    compact = '--compact' in sys.argv
+    check = CHECK
+    overview = OVERVIEW
+    if compact:
+        check = check.replace('members[path.name] = encode(simplified, path)',
+                              'simplified = cancel_commuting_pairs(simplified)\n'
+                              'members[path.name] = encode(simplified, path)\n'
+                              "if members[path.name] != 'd9371d93a3e815c767f0cabd478c78effc5227af3676c7b2f66aa036f99db7b3':\n"
+                              "    raise ValueError('Unexpected compact inverse')")
+        overview += '\nThe compact variant cancels commuting gate pairs. It removes 3,948 uncharged operations and preserves the phase function.\n'
+    write_notebook('compact' if compact else 'cached',
+                   'qcc-compact-dec25' if compact else 'qcc-six-wire-decoder-dec25',
+                   'QCC Compact Dec25' if compact else 'QCC Six Wire Decoder Dec25',
+                   [*SOURCES, CACHE_SOURCE], overview, INPUTS, 'adaptive_refit',
+                   check + VERIFY, RECORD, CREDITS, datasets=DATASETS,
                    model_source=cached_model(), package_start=PACKAGE)

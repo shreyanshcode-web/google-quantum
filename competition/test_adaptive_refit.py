@@ -6,10 +6,21 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment
 
 from adaptive_refit import nearest_assignments
-from compact_inverse import compact_pairs
+from compact_inverse import cancel_commuting_pairs, compact_pairs
 
 
 class AdaptiveRefitTest(unittest.TestCase):
+    def test_commutation_and_barriers(self):
+        gate = 'CX q1 q2'
+        for middle in ['CX q3 q2', 'Z q1', 'X q2', 'CCX q1 q4 q5']:
+            self.assertEqual(cancel_commuting_pairs([gate, middle, gate]), [middle])
+        for middle in ['CX q2 q1', 'X q1', 'CZ q2 q3', 'HMR q3 b4',
+                       'X q3 if b4', 'PUSH_CONDITION if b4', 'POP_CONDITION']:
+            ops = [gate, middle, gate]
+            self.assertEqual(cancel_commuting_pairs(ops), ops)
+        self.assertEqual(cancel_commuting_pairs(['CCX q1 q2 q3', 'CCX q2 q1 q3']), [])
+        self.assertEqual(cancel_commuting_pairs(['CZ q1 q2', 'CZ q2 q1']), [])
+
     def test_best_cycle_through_each_row(self):
         rng = np.random.default_rng(814)
         for n in range(2, 7):

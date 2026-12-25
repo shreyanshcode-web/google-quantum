@@ -17,3 +17,27 @@ def compact_pairs(lines):
         result.append(lines[k])
         k += 1
     return result, count
+
+
+def cancel_commuting_pairs(lines):
+    """Cancel equal involutions across gates that preserve their controls and targets."""
+    result = []
+    active = {}
+    for line in lines:
+        op, *args = line.split()
+        if op not in {'X', 'CX', 'CCX', 'Z', 'CZ', 'CCZ'} or 'if' in args:
+            active.clear()
+            result.append(line)
+            continue
+        writes = frozenset(args[-1:] if op.endswith('X') else ())
+        reads = frozenset(args) - writes
+        key = (op, reads, writes)
+        if key in active:
+            result[active.pop(key)] = None
+            continue
+        for other in list(active):
+            if writes & other[1] or reads & other[2]:
+                del active[other]
+        active[key] = len(result)
+        result.append(line)
+    return [line for line in result if line is not None]
