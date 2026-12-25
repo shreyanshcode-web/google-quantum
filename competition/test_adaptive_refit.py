@@ -10,6 +10,12 @@ from compact_inverse import cancel_commuting_pairs, compact_pairs
 
 
 class AdaptiveRefitTest(unittest.TestCase):
+    def test_close_swap_hidden_by_cheaper_three_cycle(self):
+        overlap = np.array([[1., 1., 0.], [1.-1e-6, 1., 1.], [1.-5e-7, 0., 1.]])
+        gaps = dict(nearest_assignments(overlap))
+        self.assertAlmostEqual(gaps[0, 1, 2], 5e-7)
+        self.assertAlmostEqual(gaps[0, 1], 1e-6)
+
     def test_commutation_and_barriers(self):
         gate = 'CX q1 q2'
         for middle in ['CX q3 q2', 'Z q1', 'X q2', 'CCX q1 q4 q5']:

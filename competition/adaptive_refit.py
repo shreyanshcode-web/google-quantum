@@ -22,6 +22,12 @@ def nearest_assignments(overlap):
         cycle = tuple(path[k:] + path[:k])
         ids = np.asarray(cycle)
         alternatives[cycle] = float((cost[ids, np.roll(ids, -1)] - cost[ids, ids]).sum())
+    # A three-way cycle can win every exclusion for both ends of a close pair.
+    # Keep such swaps visible across successive optimization checkpoints.
+    diagonal = np.diag(cost)
+    gaps = cost + cost.T - diagonal[:, None] - diagonal[None, :]
+    for i, j in zip(*np.where(np.triu(gaps < 1e-5, 1))):
+        alternatives.setdefault((int(i), int(j)), float(gaps[i, j]))
     return sorted(alternatives.items(), key=lambda item: (item[1], item[0]))
 
 
