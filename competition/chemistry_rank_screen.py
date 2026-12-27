@@ -11,7 +11,55 @@ import numpy as np
 from threadpoolctl import threadpool_limits
 
 from dfthcsos import verify
+from dfthcsos.scoreinfra import dfthc_math as dm
 from spectrum_descent import Spectrum
+
+
+def tree_angles(vectors, edges):
+    """Undo a Givens tree in reverse order and return angles in half turns."""
+    work = np.array(vectors, dtype=float, copy=True)
+    if work.ndim != 2 or np.shape(edges) != (work.shape[1] - 1, 2):
+        raise ValueError("Expected one edge per non-root orbital")
+    norms = np.linalg.norm(work, axis=1, keepdims=True)
+    if not np.all(np.isfinite(norms) & (norms > 0)):
+        raise ValueError("Expected finite, nonzero orbitals")
+    work /= norms
+    angles = np.empty((len(work), len(edges)))
+    active = set(range(work.shape[1]))
+    for j in reversed(range(len(edges))):
+        parent, child = edges[j]
+        if child == 0 or parent == child or parent not in active or child not in active:
+            raise ValueError("Expected an ordered tree rooted at orbital zero")
+        active.remove(child)
+        angles[:, j] = np.arctan2(work[:, child], work[:, parent]) / np.pi
+        work[:, parent] = np.hypot(work[:, parent], work[:, child])
+    return angles
+
+
+def seed_errors(seed, inputs, bits=(7, 8, 10, 12)):
+    """Evaluate the two-body term alone, before and after angle quantization."""
+    weights = np.asarray(seed["W"], dtype=float)
+    vectors = np.asarray(seed["U"], dtype=float)
+    if weights.shape[:2] != vectors.shape[:2] or vectors.shape[-1] != inputs.S.shape[0]:
+        raise ValueError("Incompatible weights, orbitals and reference")
+    edges = seed["tree_edges"]
+    angles = tree_angles(vectors.reshape(-1, vectors.shape[-1]), edges)
+    # Contract symmetric orbital pairs once, counting off-diagonals twice.
+    i, j = np.tril_indices(vectors.shape[-1])
+    scale = np.where(i == j, 1., np.sqrt(2.))
+    shift = np.outer(inputs.S[i, j], i == j)
+    target = inputs.ref["tei"][i[:, None], j[:, None], i, j].astype(float)
+    target += .5 * (shift + shift.T)
+    target *= scale[:, None] * scale
+    for width in (None, *bits):
+        theta = angles
+        if width is not None:
+            units = 1 << (width - 1)
+            theta = np.rint(angles * units) / units
+        u = dm.reconstruct_u_vectors(theta, edges).reshape(vectors.shape)
+        factors = weights.swapaxes(1, 2) @ (u[..., i] * u[..., j] * scale)
+        flat = factors.reshape(-1, len(i))
+        yield width, np.linalg.norm(flat.T @ flat - target)
 
 
 class RankScreen:
@@ -65,9 +113,20 @@ def main():
     parser.add_argument("checkpoint", type=Path, help="Seven-bit FeMoCo submission.npz")
     parser.add_argument("--copies", type=int, nargs="+", default=[45, 44, 43])
     parser.add_argument("--sweeps", type=int, default=80)
+    parser.add_argument("--seed", type=Path, help="Screen a continuous U/W seed instead of fitting ranks")
     args = parser.parse_args()
     with threadpool_limits(limits=1), np.load(args.checkpoint, allow_pickle=False) as arrays:
-        model = Spectrum(arrays, verify.load_inputs(args.checkpoint))
+        inputs = verify.load_inputs(args.checkpoint)
+        if args.seed:
+            with np.load(args.seed, allow_pickle=False) as seed:
+                data = {key: seed[key] for key in ("U", "W")}
+                for name, table in (("seed", seed), ("checkpoint", arrays)):
+                    if "tree_edges" in table:
+                        data["tree_edges"] = table["tree_edges"]
+                        for width, error in seed_errors(data, inputs):
+                            print(name, width or "continuous", f"{error:.10f}", flush=True)
+            return
+        model = Spectrum(arrays, inputs)
         screen = RankScreen(model)
         print("Initial two-body error", screen.error(screen.start))
         for copies in args.copies:
