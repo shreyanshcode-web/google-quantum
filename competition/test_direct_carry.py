@@ -1,0 +1,56 @@
+"""Regression checks for the two December 28 notebooks."""
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from decoder_phase_audit import replay
+from direct_carry import optimize_carry, verify_local_carry
+
+HERE = Path(__file__).resolve().parent
+INVERSE = HERE / "research/advance/dec24/dec27/invsqrt.kmb"
+
+
+class CircuitTests(unittest.TestCase):
+    def test_reject_changed_input_before_slicing(self):
+        with self.assertRaisesRegex(ValueError, "exact Aiarys"):
+            optimize_carry(["CCX q0 q1 q2"] * 18321)
+
+    def test_conditional_measurement_phase(self):
+        # Compute a product, measure it, then correct exactly that sign.
+        gates = [(49, 828, 829, 834), (80, 834, 10)]
+        padding = [(80, 834, i) for i in range(8)]
+        correction = [(129, 10), (32, 828, 829), (1,)]
+        for result in (0, 1):
+            wires, bits, sign, cost = replay(gates + correction + padding, result)
+            self.assertEqual((wires[834], bits[10], sign, cost), (0, result, 0, 1))
+            uncorrected = replay(gates + padding, result)[2]
+            self.assertEqual(uncorrected, 0x8888888888888888 * result)
+
+    def test_notebooks_embed_the_audited_sources(self):
+        for notebook, module in [("direct_carry_submission", "direct_carry"),
+                                 ("conditional_submission", "decoder_phase_audit")]:
+            cells = json.loads((HERE / f"{notebook}.ipynb").read_text(encoding="utf-8"))["cells"]
+            code = "\n".join("".join(c["source"]) for c in cells if c["cell_type"] == "code")
+            compile(code, notebook, "exec")
+            self.assertIn((HERE / f"{module}.py").read_text(encoding="utf-8").strip(), code)
+
+    @unittest.skipUnless(INVERSE.exists(), "needs the Aiarys V27 input circuit")
+    def test_pinned_inverse(self):
+        import kickmix as km
+
+        raw = str(km.Circuit.from_file(str(INVERSE))).splitlines()
+        updated = optimize_carry(raw)
+        audit = verify_local_carry(raw)
+        self.assertEqual(audit["local_cases"], 8388608)
+        self.assertEqual(audit["branches"], {0: 768, 1: 256})
+        with tempfile.TemporaryDirectory() as stage:
+            path = Path(stage) / "invsqrt.kmb"
+            km.Circuit("\n".join(updated) + "\n").to_file(str(path), format="kmb")
+            self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),
+                             "5b0945e45be1142694ed14e322b48ef78dcf2a62d13844835ab2a6205f281050")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -10,6 +10,7 @@ import numpy as np
 from margin_refit import constraint_system
 from spectrum_descent import Spectrum, dm, project
 from cycle_refit import lbfgs_direction, restore, tangent
+from chemistry_rank_screen import RankScreen
 
 
 class SpectrumTest(unittest.TestCase):
@@ -40,6 +41,21 @@ class SpectrumTest(unittest.TestCase):
             direct, _, _ = constraint_system(self.inputs, self.vectors, self.arrays["W"]*scale,
                                               self.arrays["H2_I"]*scale)
             np.testing.assert_allclose(values[1:4], direct, atol=1e-12, rtol=1e-12)
+
+    def test_rank_screen_matches_reconstructed_two_body_tensor(self):
+        screen = RankScreen(self.model)
+        self.assertAlmostEqual(screen.error(screen.start), np.sqrt(self.model.norm2))
+        weights, errors = screen.fit(1, sweeps=7)
+        self.assertEqual(weights.shape, (3, 4, 1))
+        self.assertTrue(np.all(np.diff(errors) <= 1e-12))
+        u = self.vectors[5:].reshape(3, 4, 5)
+        x = dm.reconstruct_x(u, weights)
+        eye = np.eye(5)
+        shift = np.einsum("ij,kl->ijkl", self.inputs.S, eye)
+        target = self.inputs.ref["tei"] + .5 * (shift + shift.transpose(2, 3, 0, 1))
+        self.assertAlmostEqual(errors[-1], np.linalg.norm(dm.reconstruct_h2(x) - target), places=12)
+        with self.assertRaises(ValueError):
+            screen.fit(0)
 
     def test_derivatives(self):
         x = self.model.start * 1.03
