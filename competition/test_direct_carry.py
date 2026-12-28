@@ -4,8 +4,10 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from decoder_phase_audit import replay
+import deferred_carry
 from direct_carry import optimize_carry, verify_local_carry
 
 HERE = Path(__file__).resolve().parent
@@ -17,6 +19,8 @@ class CircuitTests(unittest.TestCase):
     def test_reject_changed_input_before_slicing(self):
         with self.assertRaisesRegex(ValueError, "exact Aiarys"):
             optimize_carry(["CCX q0 q1 q2"] * 18321)
+        with self.assertRaisesRegex(ValueError, "routed inverse"):
+            deferred_carry.defer_carry(["X q28"] * 33164)
 
     def test_conditional_measurement_phase(self):
         # Compute a product, measure it, then correct exactly that sign.
@@ -32,6 +36,7 @@ class CircuitTests(unittest.TestCase):
     def test_notebooks_embed_the_audited_sources(self):
         for notebook, module in [("direct_carry_submission", "direct_carry"),
                                  ("routed_carry_submission", "direct_carry"),
+                                 ("deferred_carry_submission", "deferred_carry"),
                                  ("conditional_submission", "decoder_phase_audit")]:
             cells = json.loads((HERE / f"{notebook}.ipynb").read_text(encoding="utf-8"))["cells"]
             code = "\n".join("".join(c["source"]) for c in cells if c["cell_type"] == "code")
@@ -47,6 +52,25 @@ class CircuitTests(unittest.TestCase):
     def test_routed_inverse(self):
         self.check_carry(ROUTED, 13 / 64,
                          "94ffb885749440a007a897605ee976ac0a999760599df8530d4efd496b05f4d0")
+
+    @unittest.skipUnless(ROUTED.exists(), "needs the Aldemir V4 input circuit")
+    def test_deferred_inverse(self):
+        import kickmix as km
+
+        raw = optimize_carry(str(km.Circuit.from_file(str(ROUTED))).splitlines())
+        result = deferred_carry.check_deferred(raw)
+        self.assertEqual(result, {"local_cases": 4194304, "expected_saving": 0.125})
+        updated = deferred_carry.defer_carry(raw)
+        with tempfile.TemporaryDirectory() as stage:
+            path = Path(stage) / "invsqrt.kmb"
+            km.Circuit("\n".join(updated) + "\n").to_file(str(path), format="kmb")
+            self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),
+                             "057685fdb19e4dd938e2acd593a927b335c2a8a79c3ba470fdb121e1b11021de")
+        # Negative control. Dropping the sign of the early measurement must fail.
+        updated.remove("BIT_INVERT b590 if b1505")
+        with patch.object(deferred_carry, "defer_carry", return_value=updated):
+            with self.assertRaisesRegex(ValueError, "phase mismatch"):
+                deferred_carry.check_deferred(raw)
 
     def check_carry(self, source, saving, digest):
         import kickmix as km

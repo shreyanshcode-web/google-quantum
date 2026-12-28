@@ -14,6 +14,47 @@ import sys
 import numpy as np
 
 
+def expand_swaps(ops):
+    """Lower unconditioned SWAPs to CNOTs for BLTC's reference replay."""
+    for name, args, condition in ops:
+        if name == "SWAP":
+            if condition is not None:
+                raise ValueError("Conditional SWAP is unsupported in loader replay")
+            a, b = args
+            yield "CX", [a, b], None
+            yield "CX", [b, a], None
+            yield "CX", [a, b], None
+        else:
+            yield name, args, condition
+
+
+def screen_loader(original, batches, slot, domain, min_width, replay):
+    """Screen expanded gates but report positions in the original loader."""
+    ops = list(expand_swaps(original))
+    width = max(min_width, replay.width_and_toffolis(ops)[0])
+    ok, reason = replay.check_ops(ops, batches, slot, domain, nq=width)
+    if not ok:
+        raise ValueError(f"Slot {slot} baseline replay failed: {reason}")
+    outgoing = {wire: batches[slot + 1][wire] | (batches[slot][wire] << domain.nv)
+                for wire in domain.wordq}
+    tested = screen(ops, domain, replay.incoming(batches, slot, domain), outgoing, width)
+    charged = [i for i, (op, _, _) in enumerate(original) if op == "CCX"]
+    valid = []
+    for source_index, (index, errors) in zip(charged, tested, strict=True):
+        if errors:
+            continue
+        ok, reason = replay.check_ops(ops[:index] + ops[index + 1:], batches, slot, domain, nq=width)
+        if not ok:
+            raise ValueError(f"Slot {slot} deletion at operation {source_index} failed reference replay: {reason}")
+        valid.append(source_index)
+    return {
+        "slot": slot,
+        "ccx_tested": len(tested),
+        "valid_op_indices": valid,
+        "minimum_mismatching_cases": min((errors for _, errors in tested), default=None),
+    }
+
+
 def screen(ops, domain, incoming_words, outgoing_words, width):
     """Return each deleted operation and its count of mismatching replay cases."""
     charged = [index for index, (name, _, _) in enumerate(ops) if name == "CCX"]
@@ -84,7 +125,7 @@ def main():
         parser.error("--batch and --precision must be positive")
     sys.path.insert(0, str(args.bltc.resolve() / "python"))
     try:
-        from bltc.replay import Domain, check_ops, incoming, loader_path, parse_file, table_batches, width_and_toffolis
+        from bltc import replay
     except ImportError:
         parser.error("--bltc must point to a BLTC Kit containing python/bltc/replay.py")
 
@@ -92,31 +133,13 @@ def main():
         words = factorization["angle_words"]
     if words.ndim != 2 or not 0 < words.shape[0] <= 2048 or words.shape[1] == 0:
         parser.error("angle_words must be a nonempty matrix with at most 2048 addresses")
-    domain = Domain(nv=len(words), J=args.batch, brot=args.precision)
-    batches = table_batches(words, domain)
+    domain = replay.Domain(nv=len(words), J=args.batch, brot=args.precision)
+    batches = replay.table_batches(words, domain)
     results = []
     for slot in range(len(batches) - 1):
-        path = loader_path(args.family, slot)
-        ops = parse_file(path)
-        width, _ = width_and_toffolis(ops)
-        width = max(width, 11 + args.batch * args.precision)
-        ok, reason = check_ops(ops, batches, slot, domain, nq=width)
-        if not ok:
-            raise ValueError(f"{path.name} baseline replay failed: {reason}")
-        outgoing = {wire: batches[slot + 1][wire] | (batches[slot][wire] << domain.nv)
-                    for wire in domain.wordq}
-        tested = screen(ops, domain, incoming(batches, slot, domain), outgoing, width)
-        valid = [index for index, errors in tested if errors == 0]
-        for index in valid:
-            ok, reason = check_ops(ops[:index] + ops[index + 1:], batches, slot, domain, nq=width)
-            if not ok:
-                raise ValueError(f"{path.name} deletion at operation {index} failed reference replay: {reason}")
-        results.append({
-            "slot": slot,
-            "ccx_tested": len(tested),
-            "valid_op_indices": valid,
-            "minimum_mismatching_cases": min((errors for _, errors in tested), default=None),
-        })
+        path = replay.loader_path(args.family, slot)
+        results.append(screen_loader(replay.parse_file(path), batches, slot, domain,
+                                     11 + args.batch * args.precision, replay))
     print(json.dumps({"address_count": domain.nv, "cases_per_deletion": 2 * domain.nv,
                       "slots": results}, indent=2))
 
