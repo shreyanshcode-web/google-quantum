@@ -66,6 +66,12 @@ class SpectrumTest(unittest.TestCase):
         shift = np.einsum("ij,kl->ijkl", self.inputs.S, eye)
         target = self.inputs.ref["tei"] + .5 * (shift + shift.transpose(2, 3, 0, 1))
         self.assertAlmostEqual(errors[-1], np.linalg.norm(dm.reconstruct_h2(x) - target), places=12)
+        weights, history = screen.fit(1, sweeps=24, relaxation=1.35, seed=912)
+        self.assertEqual(len(history), 24)
+        rebuilt = dm.reconstruct_h2(dm.reconstruct_x(u, weights))
+        self.assertAlmostEqual(history[-1], np.linalg.norm(rebuilt - target), places=12)
+        with self.assertRaisesRegex(ValueError, "Relaxation"):
+            screen.fit(1, relaxation=2.)
         with self.assertRaises(ValueError):
             screen.fit(0)
 

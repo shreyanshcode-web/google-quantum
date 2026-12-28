@@ -86,24 +86,38 @@ class RankScreen:
         squared = self.norm2 + np.sum(delta * (2 * self.linear + projected))
         return np.sqrt(max(float(squared), 0.))
 
-    def fit(self, copies, sweeps=80):
-        """Return the fitted weights and a history of two-body errors."""
+    def fit(self, copies, sweeps=80, *, relaxation=1., seed=None):
+        """Return a rank-limited fit and its two-body error history.
+
+        Optional overrelaxation extrapolates the matrix update after four
+        warmup sweeps. Intermediate matrices can exceed the requested rank.
+        Finish with ten ordinary projections so the last error describes the
+        exported factors. A seed shuffles group order on each sweep.
+        """
         if not 1 <= copies <= self.start.shape[1] or sweeps < 1:
             raise ValueError("Expected a positive rank within the block and at least one sweep")
+        if not 0 < relaxation < 2:
+            raise ValueError("Relaxation must be between zero and two")
+        rng = np.random.default_rng(seed) if seed is not None else None
         blocks = self.start.copy()
         factors = np.empty((*blocks.shape[:2], copies))
         target = self.start - self.linear
         history = []
-        for _ in range(sweeps):
-            for k, cross in enumerate(self.cross):
+        for sweep in range(sweeps):
+            order = range(len(blocks)) if rng is None else rng.permutation(len(blocks))
+            for k in order:
+                cross = self.cross[k]
                 delta = blocks - self.start
                 delta[k] = 0.
                 other = (cross @ delta @ cross.swapaxes(1, 2)).sum(axis=0)
                 values, vectors = np.linalg.eigh(target[k] - other)
                 factors[k] = vectors[:, -copies:] * np.sqrt(np.maximum(values[-copies:], 0.))
-                blocks[k] = factors[k] @ factors[k].T
+                update = factors[k] @ factors[k].T
+                if relaxation != 1 and 4 <= sweep < sweeps - 10:
+                    update = blocks[k] + relaxation * (update - blocks[k])
+                blocks[k] = update
             history.append(self.error(blocks))
-            if len(history) >= 2 and abs(history[-1] - history[-2]) < 1e-10:
+            if relaxation == 1 and len(history) >= 2 and abs(history[-1] - history[-2]) < 1e-10:
                 break
         return self.inverse.swapaxes(1, 2) @ factors, history
 
@@ -113,6 +127,8 @@ def main():
     parser.add_argument("checkpoint", type=Path, help="Seven-bit FeMoCo submission.npz")
     parser.add_argument("--copies", type=int, nargs="+", default=[45, 44, 43])
     parser.add_argument("--sweeps", type=int, default=80)
+    parser.add_argument("--relaxation", type=float, default=1.)
+    parser.add_argument("--order-seed", type=int, help="Shuffle the update order each sweep")
     parser.add_argument("--seed", type=Path, help="Screen a continuous U/W seed instead of fitting ranks")
     args = parser.parse_args()
     with threadpool_limits(limits=1), np.load(args.checkpoint, allow_pickle=False) as arrays:
@@ -130,7 +146,8 @@ def main():
         screen = RankScreen(model)
         print("Initial two-body error", screen.error(screen.start))
         for copies in args.copies:
-            _, history = screen.fit(copies, args.sweeps)
+            _, history = screen.fit(copies, args.sweeps, relaxation=args.relaxation,
+                                    seed=args.order_seed)
             resources = verify.heuristic_costs(76, *model.w0.shape[:2], copies, 7)
             status = "needs full checks" if history[-1] <= verify.ERROR_2_THRESHOLD else "over limit"
             print(f"{copies} copies, {len(history)} sweeps, error {history[-1]:.10f}, "

@@ -1,4 +1,4 @@
-"""Regression checks for the two December 28 notebooks."""
+"""Regression checks for the December 28 notebooks."""
 import hashlib
 import json
 from pathlib import Path
@@ -10,6 +10,7 @@ from direct_carry import optimize_carry, verify_local_carry
 
 HERE = Path(__file__).resolve().parent
 INVERSE = HERE / "research/advance/dec24/dec27/invsqrt.kmb"
+ROUTED = HERE / "research/advance/dec24/aldZip/invsqrt.kmb"
 
 
 class CircuitTests(unittest.TestCase):
@@ -30,6 +31,7 @@ class CircuitTests(unittest.TestCase):
 
     def test_notebooks_embed_the_audited_sources(self):
         for notebook, module in [("direct_carry_submission", "direct_carry"),
+                                 ("routed_carry_submission", "direct_carry"),
                                  ("conditional_submission", "decoder_phase_audit")]:
             cells = json.loads((HERE / f"{notebook}.ipynb").read_text(encoding="utf-8"))["cells"]
             code = "\n".join("".join(c["source"]) for c in cells if c["cell_type"] == "code")
@@ -38,18 +40,28 @@ class CircuitTests(unittest.TestCase):
 
     @unittest.skipUnless(INVERSE.exists(), "needs the Aiarys V27 input circuit")
     def test_pinned_inverse(self):
+        self.check_carry(INVERSE, 1 / 8,
+                         "5b0945e45be1142694ed14e322b48ef78dcf2a62d13844835ab2a6205f281050")
+
+    @unittest.skipUnless(ROUTED.exists(), "needs the Aldemir V4 input circuit")
+    def test_routed_inverse(self):
+        self.check_carry(ROUTED, 13 / 64,
+                         "94ffb885749440a007a897605ee976ac0a999760599df8530d4efd496b05f4d0")
+
+    def check_carry(self, source, saving, digest):
         import kickmix as km
 
-        raw = str(km.Circuit.from_file(str(INVERSE))).splitlines()
+        raw = str(km.Circuit.from_file(str(source))).splitlines()
         updated = optimize_carry(raw)
         audit = verify_local_carry(raw)
         self.assertEqual(audit["local_cases"], 8388608)
         self.assertEqual(audit["branches"], {0: 768, 1: 256})
+        self.assertEqual(audit["expected_saving"], saving)
+        self.assertFalse(any("b1368" in line for line in raw))
         with tempfile.TemporaryDirectory() as stage:
             path = Path(stage) / "invsqrt.kmb"
             km.Circuit("\n".join(updated) + "\n").to_file(str(path), format="kmb")
-            self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),
-                             "5b0945e45be1142694ed14e322b48ef78dcf2a62d13844835ab2a6205f281050")
+            self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), digest)
 
 
 if __name__ == "__main__":

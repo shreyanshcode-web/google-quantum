@@ -2,6 +2,8 @@
 
 This repository contains notebooks and diagnostics for Kaggle's *Google Verifiable Quantum Circuit Compilation* competition.
 
+The [routed carry notebook](competition/routed_carry_submission.ipynb) scored **34.00926** as Kaggle entry #60608534. The December 28 10:54 UTC export placed it at **269 of 5,903**, with rank 150 at 34.08947. The [verification report](competition/RESEARCH_2026-12-28_PM.md) covers the inverse rewrite, eight cheaper chemistry loaders, three reduced-rank fits and reproduction steps.
+
 The [December 28 notebook](competition/direct_carry_submission.ipynb) scored **33.98343** as Kaggle entry #60573891. It reached **338 of 5,837** in the December 27 20:41 UTC export. It combines an [early decoder phase correction](competition/conditional_submission.ipynb) with a direct carry in the inverse square root. The [verification report](competition/RESEARCH_2026-12-28.md) covers both entries, the remaining gap to rank 150 and the [chemistry rank experiment](competition/chemistry_rank_screen.py).
 
 The [December 27 notebook](competition/square_submission.ipynb) combines the one-square decoder, C10 angle loaders and a shared-product inverse with our adaptive orbital fit. The [verification report](competition/RESEARCH_2026-12-27.md) covers submission #60565423, credits and the difference between the local upload and the hosted build.

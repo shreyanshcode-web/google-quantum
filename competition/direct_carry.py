@@ -1,10 +1,23 @@
-"""Apply the direct carry to the pinned Aiarys V27 inverse circuit."""
+"""Apply the direct carry to the pinned Aiarys V27 and Aldemir V4 inverse circuits."""
 import hashlib
 
 PARENT_TEXT = "520f562215f10ce59db9d8bce91fb32277c1c8fd89fc5e82f3de0ab8475a29da"
 
 
-def carry_block(raw):
+ROUTED_TEXT = "5015529f6c63a941694c1a07cb256fb432f0f3794c31cea8abf8737046386823"
+
+
+def _layout(raw):
+    """Return the adder slice, cleanup start and probability of reaching it."""
+    digest = hashlib.sha256(("\n".join(raw) + "\n").encode()).hexdigest()
+    if digest == PARENT_TEXT:
+        return 18222, 18321, 17755, 1 / 2
+    if digest == ROUTED_TEXT:
+        return 20253, 20354, 19758, 13 / 16
+    raise ValueError("Expected the exact Aiarys V27 or Aldemir V4 inverse listing")
+
+
+def carry_block(original, cleanup):
     """Replace the four-stage adder inside the inverted b399 branch.
 
     When b116 == b610 the two carry-dependent phase terms cancel. The
@@ -13,6 +26,9 @@ def carry_block(raw):
     three held carries with free quadratic phase corrections, using the
     same final two cleanup steps as the other b399 arm.
     """
+    # The routed version has two more CNOTs in its prefix. Both adders
+    # finish with the same 81 gates, starting at the first carry erasure.
+    suffix = original[-81:]
     use_direct = [
         "CZ q18 q26 if b115",
         "Z q33 if b115",
@@ -29,24 +45,24 @@ def carry_block(raw):
         "BIT_INVERT b1368 if b116",
         "BIT_INVERT b1368 if b610",
         "PUSH_CONDITION if b1368",
-        *raw[18222:18321],
+        *original,
         "POP_CONDITION",
         "BIT_INVERT b1368",
         "PUSH_CONDITION if b1368",
-        *raw[18222:18240],
-        *raw[18247:18267],
+        *original[:-81],
+        *suffix[7:27],
         *use_direct,
-        *raw[18298:18305],
-        *raw[17755:17769],
+        *suffix[58:65],
+        *cleanup,
         "POP_CONDITION",
     ]
 
 
 def optimize_carry(raw):
     """Check the full source, including line numbering and classical-bit use."""
-    if hashlib.sha256(("\n".join(raw) + "\n").encode()).hexdigest() != PARENT_TEXT:
-        raise ValueError("Expected the exact Aiarys V27 inverse listing")
-    return raw[:18222] + carry_block(raw) + raw[18321:]
+    start, end, cleanup, _ = _layout(raw)
+    block = carry_block(raw[start:end], raw[cleanup:cleanup + 14])
+    return raw[:start] + block + raw[end:]
 
 
 def verify_local_carry(raw):
@@ -107,8 +123,10 @@ def verify_local_carry(raw):
         assert stack == [True]
         return q, phase, cost
 
+    start, end, cleanup, frequency = _layout(raw)
+    block = raw[start:end]
     original, updated = ([s.split() for s in seq]
-                         for seq in (raw[18222:18321], carry_block(raw)))
+                         for seq in (block, carry_block(block, raw[cleanup:cleanup + 14])))
     counts = Counter()
     for pattern in range(1 << len(keys)):
         outcomes = [(pattern >> i) & 1 for i in range(len(keys))]
@@ -118,4 +136,4 @@ def verify_local_carry(raw):
         counts[old[2] - new[2]] += 1
     assert counts == {0: 768, 1: 256}
     return dict(local_cases=n * sum(counts.values()), branches=dict(counts),
-                expected_saving_when_active=0.25, expected_saving=0.125)
+                expected_saving_when_active=0.25, expected_saving=0.25 * frequency)
