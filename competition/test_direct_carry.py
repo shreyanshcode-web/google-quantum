@@ -37,6 +37,9 @@ class CircuitTests(unittest.TestCase):
         for notebook, module in [("direct_carry_submission", "direct_carry"),
                                  ("routed_carry_submission", "direct_carry"),
                                  ("deferred_carry_submission", "deferred_carry"),
+                                 ("second_carry_submission", "second_carry"),
+                                 ("shared_chains_submission", "shared_chains"),
+                                 ("single_product_submission", "single_product"),
                                  ("conditional_submission", "decoder_phase_audit")]:
             cells = json.loads((HERE / f"{notebook}.ipynb").read_text(encoding="utf-8"))["cells"]
             code = "\n".join("".join(c["source"]) for c in cells if c["cell_type"] == "code")

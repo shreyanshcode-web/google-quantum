@@ -4,6 +4,7 @@ import unittest
 from unittest.mock import Mock
 
 from screen_loader_deletions import expand_swaps, screen, screen_loader
+from cleanup_span import cleanup_inputs, cleanup_layers
 
 
 class LoaderTests(unittest.TestCase):
@@ -35,6 +36,22 @@ class LoaderTests(unittest.TestCase):
     def test_conditional_swap_rejected(self):
         with self.assertRaisesRegex(ValueError, "Conditional SWAP"):
             list(expand_swaps([("SWAP", [0, 1], 0)]))
+
+    def test_cleanup_combines_scratch_columns(self):
+        # Neither scratch value is quadratic. Their XOR is ab, which then
+        # makes abc available as (ab)c. All 16 input rows are independent.
+        a, b, c, d = 0xAAAA, 0xCCCC, 0xF0F0, 0xFF00
+        constants = [0xFFFF, a, b, c, d]
+        abc = a & b & c
+        self.assertEqual(cleanup_layers(constants, [abc]), (1, []))
+        self.assertEqual(cleanup_layers(constants, [abc, abc ^ (a & b), abc]), (2, [1, 1]))
+        self.assertEqual(cleanup_layers(constants, [abc, a & b, abc & d]), (3, [1, 1, 1]))
+
+    def test_cleanup_replays_offset_after_omission(self):
+        ops = [("CCX", [0, 2, 46], None), ("CX", [0, 46], None),
+               ("HMR", [46, "b1"], None)]
+        self.assertEqual(cleanup_inputs(ops, self.domain, {2: 12})[1][0], 2)
+        self.assertEqual(cleanup_inputs(ops, self.domain, {2: 12}, True)[1][0], 10)
 
     def test_phase_error_survives_measurement_bit_reuse(self):
         ops = [("CCX", [0, 2, 3], None), ("HMR", [3, 0], None),
