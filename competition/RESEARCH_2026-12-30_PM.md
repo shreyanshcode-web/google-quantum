@@ -4,6 +4,8 @@
 
 Kaggle scored the upload **34.03312**, up **0.00350** from 34.02962. The [public leaderboard](https://www.kaggle.com/competitions/google-verifiable-quantum-circuit-compilation/leaderboard) placed the team at 884 of 6,102 before judging at 16:07 UTC and **387 of 6,103** at 16:53 UTC. Rank 150 required **34.17078**. The gap was **0.13766**. With other tasks fixed, one task's cost must fall by about 1.204% using `1 - (34.03312 / 34.17078)^3`. At 36 qubits this means saving roughly 19.54 inverse Toffoli equivalents per shot. Ranks and cutoffs can move.
 
+The 17:12 UTC export placed the team **388 of 6,104**. The score and rank 150 cutoff were unchanged.
+
 ## Why this change
 
 The [public circuit catalog](https://www.kaggle.com/datasets/manwithacat/vqcc-apache-public-picks) grew from 1,213 to 1,218 records. The latest snapshot contained 247 inverse designs, 753 chemistry entries and 218 decoders. These are references for compiling circuits. The leaderboard rewards lower verified cost across three tasks.
@@ -28,6 +30,14 @@ The [separate phase simplification](fold_signs.py), inspired by [avazaku's three
 
 The hosted notebook repeated two 78,016-shot [Borrun C27](https://www.kaggle.com/sv/389810941) chemistry checks at cost 242,895,129.54720, with 405 qubits and 12,798 Toffolis. For the unchanged [Areeb Ali V64 decoder](https://www.kaggle.com/code/areebbb/qai-hidden-costs-of-quantum-circuits-34-02264) it matched two earlier 102,400-shot reports to the circuit hash. Those runs recorded zero value or phase errors. We did not rerun the decoder. Rare errors remain possible.
 
+## Width experiment after judging
+
+The [prefix experiment](narrow_prefix.py) frees q32 by measuring it and correcting the sign with a CZ on q22 and q25. At this boundary q25 marks inputs under 64 and q32 marks inputs under 16. For x below 64 the code checks q22 against q32 on all 63 legal inputs. For larger x both flags vanish because each threshold uses a chain of tests on the upper bit pairs. This gives `q32 = q22 AND q25`.
+
+The next 4,596 instructions leave q22, q25 and q32 untouched in the original. We use the cleared q32 in place of q35 and restore the threshold with a CCX after the last reset. Kickmix measures a prefix width of 35, but later adders still require q35. The full inverse uses 36 qubits. One official shot per legal input passed at cost **58,486.26823**, higher than the submission. Four sampled histories of the original circuit each had over 300 stretches with no affine dependence among the 36 wires. This rules out a simple wire substitution at those points in the sampled histories. Other schedules could still work.
+
+For a score above 34.17078 at fixed chemistry and decoder costs, a full 35-qubit rewrite could spend about 26 extra inverse Toffoli equivalents per shot relative to #60726789. Saving one wire only in the prefix gives no score benefit. We did not submit the experiment.
+
 ## Reproduce the checks
 
 Run the [notebook](delayed_carry_submission.ipynb) with the [competition data](https://www.kaggle.com/competitions/google-verifiable-quantum-circuit-compilation/data) and the [parent output](https://www.kaggle.com/code/shreyanshsingh7777/qcc-single-product-dec30). Access to the private parent and its pinned inputs is required. Preserve the upstream licenses and notices. See the [host's guidance on prize eligibility](https://www.kaggle.com/competitions/google-verifiable-quantum-circuit-compilation/discussion/768065).
@@ -37,6 +47,7 @@ For a local replay, extract the parent inverse, install Kickmix and NumPy and po
 ```powershell
 $env:PYTHONPATH='competition/official/verifiers;competition/research/official_invsqrt/verifiers;competition'
 python competition/check_delayed_carry.py path/to/parent/invsqrt.kmb --verify
+python competition/narrow_prefix.py path/to/submitted/invsqrt.kmb
 python -m unittest discover -s competition -p "test*.py"
 ```
 

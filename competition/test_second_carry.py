@@ -12,6 +12,7 @@ from shared_chains import combine_chains, evaluate_chain, PATTERNS, SHARED
 import single_product as sp
 import delayed_carry as dc
 from fold_signs import fold_signs
+import narrow_prefix as narrow
 
 HERE = Path(__file__).resolve().parent
 ROUTED = HERE / "research/advance/dec24/aldZip/invsqrt.kmb"
@@ -106,6 +107,12 @@ def replay(program):
 
 
 class SecondCarryTests(unittest.TestCase):
+    def test_wrong_threshold(self):
+        with self.assertRaisesRegex(ValueError, "Threshold relation"):
+            narrow.check_flag(["X q25", "CX q25 q22"])
+        with self.assertRaisesRegex(ValueError, "delayed carry inverse"):
+            narrow.narrow_prefix(["X q25"])
+
     def test_phase_fold_exact_and_conservative(self):
         begin, end = ["PUSH_CONDITION if b12"], ["POP_CONDITION"]
         parity = ["Z_POW q1 0.5", "Z_POW q2 0.5", "CX q1 q2",
@@ -180,6 +187,14 @@ class SecondCarryTests(unittest.TestCase):
             km.Circuit("\n".join(delayed) + "\n").to_file(str(path), format="kmb")
             self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),
                              "a404c8fda3204ed50437032c7379cbf1e7aadeaaf0d3eeba7e7435d85479e024")
+            experiment = narrow.narrow_prefix(delayed)
+            prefix = km.Circuit("\n".join(experiment[:narrow.RESTORE + 3]) + "\n")
+            self.assertEqual(prefix.num_qubits, 35)
+            full = km.Circuit("\n".join(experiment) + "\n")
+            self.assertEqual(full.num_qubits, 36)
+            full.to_file(str(path), format="kmb")
+            self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),
+                             "4f0361211b9d4ed32478e5626d783b3a8745c6c0e9e4d2dcb01412f22dcdb72b")
             folded, counts = fold_signs(delayed)
             self.assertEqual(counts, {"cases": 4644, "blocks": 530, "saved": 3630})
             km.Circuit("\n".join(folded) + "\n").to_file(str(path), format="kmb")
