@@ -10,6 +10,8 @@ from direct_carry import optimize_carry
 from second_carry import second_carry
 from shared_chains import combine_chains, evaluate_chain, PATTERNS, SHARED
 import single_product as sp
+import delayed_carry as dc
+from fold_signs import fold_signs
 
 HERE = Path(__file__).resolve().parent
 ROUTED = HERE / "research/advance/dec24/aldZip/invsqrt.kmb"
@@ -104,6 +106,30 @@ def replay(program):
 
 
 class SecondCarryTests(unittest.TestCase):
+    def test_phase_fold_exact_and_conservative(self):
+        begin, end = ["PUSH_CONDITION if b12"], ["POP_CONDITION"]
+        parity = ["Z_POW q1 0.5", "Z_POW q2 0.5", "CX q1 q2",
+                  "Z_POW q2 1.5", "CX q1 q2"]
+        self.assertEqual(fold_signs(begin + parity + end),
+                         (begin + ["CZ q1 q2"] + end,
+                          {"cases": 4, "blocks": 1, "saved": 4}))
+        opposite = ["Z q1", "X q1", "Z q1", "X q1"]
+        self.assertEqual(fold_signs(begin + opposite + end)[0], begin + ["NEG"] + end)
+        for extra in ("Z_POW q1 0.25", "Z_POW q1 0.5", "X q2", "HMR q2 b7",
+                      "CCZ q1 q2 q3", "CZ q1 q2 if b25"):
+            original = begin + parity + [extra] + end
+            self.assertEqual(fold_signs(original), (original, {}))
+
+    def test_delayed_carry_guards(self):
+        with self.assertRaisesRegex(ValueError, "single-product inverse"):
+            dc.delayed_carry(["X q9"])
+        with self.assertRaisesRegex(ValueError, "Uncorrected measurement"):
+            dc._evaluate(["HMR q3 b0", "HMR q4 b0", "PUSH_CONDITION if b0",
+                          "Z q4", "POP_CONDITION"], [3, 4])
+        with self.assertRaisesRegex(ValueError, "fractional phase"):
+            dc._evaluate(["PUSH_CONDITION if b25", "Z_POW q1 0.5",
+                          "POP_CONDITION"], [1])
+
     def test_unknown_parent(self):
         with self.assertRaisesRegex(ValueError, "deferred inverse"):
             second_carry(["X q4"] * 33255)
@@ -150,6 +176,28 @@ class SecondCarryTests(unittest.TestCase):
             km.Circuit("\n".join(optimized) + "\n").to_file(str(path), format="kmb")
             self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),
                              "d17f39872508880f74ef382fb3937bfb7f5ac1077906acb9dd075b928612aebb")
+            delayed = dc.delayed_carry(optimized)
+            km.Circuit("\n".join(delayed) + "\n").to_file(str(path), format="kmb")
+            self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),
+                             "a404c8fda3204ed50437032c7379cbf1e7aadeaaf0d3eeba7e7435d85479e024")
+            folded, counts = fold_signs(delayed)
+            self.assertEqual(counts, {"cases": 4644, "blocks": 530, "saved": 3630})
+            km.Circuit("\n".join(folded) + "\n").to_file(str(path), format="kmb")
+            self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),
+                             "09c15d5230188b33645346c1fd7b23ec307bd14e7efc81d5dedd900d8d8161f3")
+            left = optimized[dc.START:dc.END]
+            right = delayed[dc.START:dc.END + len(delayed) - len(optimized)]
+            self.assertEqual(dc.check_window(left, right), 16384)
+            for op, expected in [("CCX", (9, 8)), ("CCZ", (0, 1)), ("HMR", (6, 5))]:
+                self.assertEqual(tuple(sum(s.startswith(op + " ") for s in lines)
+                                       for lines in (left, right)), expected)
+            for gate in ("CCZ q20 q27 q28", "CZ q9 q20"):
+                broken = right.copy()
+                broken.remove(gate)
+                with self.assertRaisesRegex(ValueError, "Uncorrected measurement"):
+                    dc.check_window(left, broken)
+            with self.assertRaisesRegex(ValueError, "Different outputs"):
+                dc.check_window(left, right + ["X q20"])
         end = 20880
         tail = updated[:end + len(updated) - len(parent)]
         before = replay(parent[:end])

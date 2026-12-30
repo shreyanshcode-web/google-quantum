@@ -2,6 +2,8 @@
 
 This repository contains notebooks and diagnostics for Kaggle's *Google Verifiable Quantum Circuit Compilation* competition.
 
+The [delayed carry notebook](competition/delayed_carry_submission.ipynb) scored **34.03312** as [Kaggle submission #60726789](https://www.kaggle.com/competitions/google-verifiable-quantum-circuit-compilation/submissions), up **0.00350**. The December 30 16:53 UTC export placed the team **387 of 6,103**. Rank 150 required 34.17078. The [report and replay instructions](competition/RESEARCH_2026-12-30_PM.md) cover the new circuit, the independent phase simplification and the remaining gap.
+
 The [December 30 notebook](competition/single_product_submission.ipynb) scored **34.02962** as Kaggle submission #60699722, up **0.00698**. The team ranked **652 of 6,068** at 05:32 UTC. Rank 150 required 34.16391. The [verification report](competition/RESEARCH_2026-12-30.md) covers three scored entries, the C27 chemistry loaders and the remaining gap.
 
 The [deferred carry notebook](competition/deferred_carry_submission.ipynb) scored **34.01013** as Kaggle entry #60625200, up **0.00087**. The December 28 20:40 UTC export placed the team **299 of 5,942**, with rank 150 at 34.10585. The [verification report](competition/RESEARCH_2026-12-29.md) covers the inverse change, its cost and the search for redundant gates in all 15 chemistry loaders.

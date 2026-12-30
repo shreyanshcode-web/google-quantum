@@ -40,6 +40,7 @@ class CircuitTests(unittest.TestCase):
                                  ("second_carry_submission", "second_carry"),
                                  ("shared_chains_submission", "shared_chains"),
                                  ("single_product_submission", "single_product"),
+                                 ("delayed_carry_submission", "delayed_carry"),
                                  ("conditional_submission", "decoder_phase_audit")]:
             cells = json.loads((HERE / f"{notebook}.ipynb").read_text(encoding="utf-8"))["cells"]
             code = "\n".join("".join(c["source"]) for c in cells if c["cell_type"] == "code")
