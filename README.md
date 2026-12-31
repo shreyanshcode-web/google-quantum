@@ -2,6 +2,8 @@
 
 This repository contains notebooks and diagnostics for Kaggle's *Google Verifiable Quantum Circuit Compilation* competition.
 
+The [December 31 phase correction notebook](competition/fused_sign_submission.ipynb) improved the public score from **34.03312** to **34.03328** on [entry #60772516](https://www.kaggle.com/competitions/google-verifiable-quantum-circuit-compilation/submissions). At 14:19 UTC the team ranked **733 of 6,162**. Rank 150 required **34.17233**. The [verification report](competition/RESEARCH_2026-12-31_FUSION.md) includes the local rebuild, two independent prefix checks and a screen of all 3,188 chemistry products.
+
 The [December 31 public notebook and dataset review](competition/RESEARCH_2026-12-31_PUBLIC.md) compares 609 distinct FeMoCo weight files and tests two of them against the current chemistry circuits. A new local refit increases the minimum error margin from 0.179 to 100 nanohartree. Both full checks passed. Its slightly higher cost leaves the projected score at **34.03312** to five decimals. The scored entry is unchanged.
 
 The [December 31 decoder comparison](competition/RESEARCH_2026-12-31.md) covers [four cached branches](competition/branch_cache_submission.ipynb) and [eight joint readouts](competition/eight_readouts_submission.ipynb). Kaggle scored them **33.98158** and **33.93758**. The best remains **34.03312**. At 01:01 UTC the team ranked **459 of 6,121**, with rank 150 at 34.17167. The [score calculator](competition/decoder_sensitivity.py) estimates how decoder errors affect the gate savings needed to reach a target.
