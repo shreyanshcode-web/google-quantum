@@ -2,6 +2,8 @@
 
 This repository contains notebooks and diagnostics for Kaggle's *Google Verifiable Quantum Circuit Compilation* competition.
 
+The [December 31 decoder comparison](competition/RESEARCH_2026-12-31.md) covers [four cached branches](competition/branch_cache_submission.ipynb) and [eight joint readouts](competition/eight_readouts_submission.ipynb). Kaggle scored them **33.98158** and **33.93758**. The best remains **34.03312**. At 01:01 UTC the team ranked **459 of 6,121**, with rank 150 at 34.17167. The [score calculator](competition/decoder_sensitivity.py) estimates how decoder errors affect the gate savings needed to reach a target.
+
 The [delayed carry notebook](competition/delayed_carry_submission.ipynb) scored **34.03312** as [Kaggle submission #60726789](https://www.kaggle.com/competitions/google-verifiable-quantum-circuit-compilation/submissions), up **0.00350**. The December 30 16:53 UTC export placed the team **387 of 6,103**. Rank 150 required 34.17078. The [report and replay instructions](competition/RESEARCH_2026-12-30_PM.md) cover the new circuit, the independent phase simplification and the remaining gap.
 
 The [December 30 notebook](competition/single_product_submission.ipynb) scored **34.02962** as Kaggle submission #60699722, up **0.00698**. The team ranked **652 of 6,068** at 05:32 UTC. Rank 150 required 34.16391. The [verification report](competition/RESEARCH_2026-12-30.md) covers three scored entries, the C27 chemistry loaders and the remaining gap.
