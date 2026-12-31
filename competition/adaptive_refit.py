@@ -40,16 +40,21 @@ def orbital_overlap(model, x):
     return model.orbitals @ np.linalg.eigh(h)[1]
 
 
-def adaptive_refit(source, output, steps=100):
+def adaptive_refit(source, output, steps=100, *, error_margin=1.8e-10, energy_margin=4e-10):
     """Fit only along the current matching with explicit feasibility margins."""
+    if not 0 < error_margin < min(verify.ERROR_1_THRESHOLD, verify.ERROR_2_THRESHOLD):
+        raise ValueError('Error margin must be positive and below both error limits')
+    if not np.isfinite(energy_margin) or energy_margin <= 0:
+        raise ValueError('Energy margin must be finite and positive')
     with threadpool_limits(limits=1):
-        arrays = dict(np.load(source, allow_pickle=False))
+        with np.load(source, allow_pickle=False) as data:
+            arrays = dict(data)
         model = Spectrum(arrays, verify.load_inputs(source))
         before = nearest_assignments(orbital_overlap(model, model.start))
         model.cycles = [c for c, gap in before if gap < 1e-5] or [before[0][0]]
         print('Constrained alternatives', model.cycles, flush=True)
-        x = cycle_descent(model, steps, assignment_floor=1e-6, error_margin=1.8e-10,
-                          energy_margin=4e-10)
+        x = cycle_descent(model, steps, assignment_floor=1e-6, error_margin=error_margin,
+                          energy_margin=energy_margin)
         after = nearest_assignments(orbital_overlap(model, x))
         if after[0][1] < 9e-7:
             raise ValueError('Assignment separation reduced during fit')
