@@ -2,6 +2,8 @@
 
 This repository contains notebooks and diagnostics for Kaggle's *Google Verifiable Quantum Circuit Compilation* competition.
 
+The [January 1 notebook](competition/accuracy_path_submission.ipynb) reached **34.03630** on [entry #60809512](https://www.kaggle.com/competitions/google-verifiable-quantum-circuit-compilation/submissions). The [public leaderboard](https://www.kaggle.com/competitions/google-verifiable-quantum-circuit-compilation/leaderboard) at 10:20 UTC placed the team **613 of 6,211**. Rank 150 required **34.21273**. The [verification report](competition/RESEARCH_2027-01-01.md) compares three submissions with a common FeMoCo fit, both residuals at 19.996 mHa, and identifies which smaller models exceeded the error limit.
+
 The [December 31 phase correction notebook](competition/fused_sign_submission.ipynb) improved the public score from **34.03312** to **34.03328** on [entry #60772516](https://www.kaggle.com/competitions/google-verifiable-quantum-circuit-compilation/submissions). At 14:19 UTC the team ranked **733 of 6,162**. Rank 150 required **34.17233**. The [verification report](competition/RESEARCH_2026-12-31_FUSION.md) includes the local rebuild, two independent prefix checks and a screen of all 3,188 chemistry products.
 
 The [December 31 public notebook and dataset review](competition/RESEARCH_2026-12-31_PUBLIC.md) compares 609 distinct FeMoCo weight files and tests two of them against the current chemistry circuits. A new local refit increases the minimum error margin from 0.179 to 100 nanohartree. Both full checks passed. Its slightly higher cost leaves the projected score at **34.03312** to five decimals. The scored entry is unchanged.

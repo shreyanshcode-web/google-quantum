@@ -37,3 +37,15 @@ class ChemistryShortlistTest(unittest.TestCase):
                 adaptive_refit(None, None, error_margin=margin)
         with self.assertRaises(ValueError):
             shortlist([], -1)
+
+    def test_both_residuals_are_filtered_before_deduplication(self):
+        acceptable = dict(self.row, error_1_mHa="19.996", error_2_mHa="19.995")
+        cheaper = dict(acceptable, local_task_score="99", error_2_mHa="19.997")
+        rows = [self.row, cheaper, acceptable]
+        self.assertEqual(shortlist(rows, 0)[0]["cost"], 99)
+        selected = shortlist(rows, 0, max_error_mha=19.996)
+        self.assertEqual([x["cost"] for x in selected], [120])
+        self.assertEqual(shortlist(rows, 0, max_error_mha=19.995), [])
+        for limit in (-1, float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                shortlist(rows, 0, max_error_mha=limit)
