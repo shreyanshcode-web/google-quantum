@@ -8,7 +8,7 @@ from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
 import numpy as np
 from threadpoolctl import threadpool_limits
 from dfthcsos import verify
-from build_accuracy import sha, require, read_checked, verify_members
+from build_accuracy import sha, require, read_checked, verify_members, publish_archive
 from loader_signs import check_loaders
 
 
@@ -133,8 +133,7 @@ def build_loader_refit(base, previous, out):
         for folder, target in [(previous, 'credits'), (base, 'carry_credits')]:
             if (folder / 'credits').is_dir():
                 shutil.copytree(folder / 'credits', out / target, dirs_exist_ok=True)
-        (out / 'verification.json').write_text(json.dumps(record, indent=2), encoding='utf8')
-        archive.rename(out / 'submission.zip')
+        publish_archive(archive, out, record)
         return record
 
 

@@ -2,6 +2,8 @@
 
 This repository contains notebooks and diagnostics for Kaggle's *Google Verifiable Quantum Circuit Compilation* competition.
 
+The [January 2 comparison notebook](competition/release_comparison_submission.ipynb) scored **34.07077** on [entry #60859271](https://www.kaggle.com/competitions/google-verifiable-quantum-circuit-compilation/submissions), up **0.00018**. At 15:17 UTC we were **591st of 6,296** and rank 150 required **34.25102**. The [comparison report](competition/RESEARCH_2027-01-02_PM.md) describes the one changed file, accuracy checks, public sources and reproducible build.
+
 The [January 2 loader notebook](competition/loader_refit_submission.ipynb) scored **34.07059** on [entry #60848852](https://www.kaggle.com/competitions/google-verifiable-quantum-circuit-compilation/submissions), up **0.03429**. The 04:35 UTC leaderboard placed us **401st of 6,251**. Rank 150 required **34.23144**. The [replay and verification report](competition/RESEARCH_2027-01-02.md) covers the seven updated loaders, the 45-copy refit and the exhaustive checks for measurement signs.
 
 The [January 1 notebook](competition/accuracy_path_submission.ipynb) reached **34.03630** on [entry #60809512](https://www.kaggle.com/competitions/google-verifiable-quantum-circuit-compilation/submissions). The [public leaderboard](https://www.kaggle.com/competitions/google-verifiable-quantum-circuit-compilation/leaderboard) at 10:20 UTC placed the team **613 of 6,211**. Rank 150 required **34.21273**. The [verification report](competition/RESEARCH_2027-01-01.md) compares three submissions with a common FeMoCo fit, both residuals at 19.996 mHa, and identifies which smaller models exceeded the error limit.
