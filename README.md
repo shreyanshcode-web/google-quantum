@@ -2,6 +2,8 @@
 
 This repository contains notebooks and diagnostics for Kaggle's *Google Verifiable Quantum Circuit Compilation* competition.
 
+The [January 2 loader notebook](competition/loader_refit_submission.ipynb) scored **34.07059** on [entry #60848852](https://www.kaggle.com/competitions/google-verifiable-quantum-circuit-compilation/submissions), up **0.03429**. The 04:35 UTC leaderboard placed us **401st of 6,251**. Rank 150 required **34.23144**. The [replay and verification report](competition/RESEARCH_2027-01-02.md) covers the seven updated loaders, the 45-copy refit and the exhaustive checks for measurement signs.
+
 The [January 1 notebook](competition/accuracy_path_submission.ipynb) reached **34.03630** on [entry #60809512](https://www.kaggle.com/competitions/google-verifiable-quantum-circuit-compilation/submissions). The [public leaderboard](https://www.kaggle.com/competitions/google-verifiable-quantum-circuit-compilation/leaderboard) at 10:20 UTC placed the team **613 of 6,211**. Rank 150 required **34.21273**. The [verification report](competition/RESEARCH_2027-01-01.md) compares three submissions with a common FeMoCo fit, both residuals at 19.996 mHa, and identifies which smaller models exceeded the error limit.
 
 The [December 31 phase correction notebook](competition/fused_sign_submission.ipynb) improved the public score from **34.03312** to **34.03328** on [entry #60772516](https://www.kaggle.com/competitions/google-verifiable-quantum-circuit-compilation/submissions). At 14:19 UTC the team ranked **733 of 6,162**. Rank 150 required **34.17233**. The [verification report](competition/RESEARCH_2026-12-31_FUSION.md) includes the local rebuild, two independent prefix checks and a screen of all 3,188 chemistry products.
